@@ -1,6 +1,15 @@
 ---
 name: review
-description: Self-review of a recsyslearn change before opening a pull request. Checks the diff of the current branch against the project guidelines (workflow, architecture, testing, security, performance) and for bugs, with checks specific to the Rust core, the PyO3 bindings and the pandas layer; validates every finding and returns only the confirmed ones, ordered by severity, each with one action item. Use when a contributor asks to review, self-review or check their changes, their branch or their pull request before submitting it. A pull request gets at most three published rounds: the whole diff first, then only the answers to the findings of the round before; after the third a human reviewer is required.
+description: >-
+  Self-review of a recsyslearn change before opening a pull request. Checks the diff of
+  the current branch against the project guidelines (workflow, architecture, testing,
+  security, performance) and for bugs, with checks specific to the Rust core, the PyO3
+  bindings and the pandas layer; validates every finding and returns only the confirmed
+  ones, ordered by severity, each with one action item. Use when a contributor asks to
+  review, self-review or check their changes, their branch or their pull request before
+  submitting it. A pull request gets at most three published rounds: the whole diff first,
+  then only the answers to the findings of the round before; after the third a human
+  reviewer is required.
 license: MIT
 ---
 
