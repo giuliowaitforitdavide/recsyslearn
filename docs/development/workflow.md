@@ -158,5 +158,8 @@ Labels are mandatory on every issue and every pull request, from the moment it i
 - Python: `uv add <package>` / `uv lock --upgrade-package <package>`. Rust: `cargo add` /
   `cargo update -p <crate>`. Never edit a lock file by hand.
 - Dependabot opens the routine update pull requests (`build` and `ci` prefixes).
+  For Python it only updates `uv.lock`: the requirements in `pyproject.toml` are what
+  users install against, and a lower bound is raised by hand, in a pull request that says
+  which feature or fix of the newer version the library needs.
 - A new dependency, of the package, of the core or of the development tools, needs a
   justification in the pull request: see [security.md](security.md#dependencies).
