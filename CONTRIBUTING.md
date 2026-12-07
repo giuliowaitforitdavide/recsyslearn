@@ -111,7 +111,7 @@ In both cases:
 
 ### Your First Code Contribution
 
-recsyslearn is a Python package backed by a Rust core. You need [uv](https://docs.astral.sh/uv/) and [rustup](https://rustup.rs); the Rust toolchain is pinned in [rust-toolchain.toml](./rust-toolchain.toml) and rustup installs it the first time you run `cargo`.
+recsyslearn is a Python package backed by a Rust core. You need [uv](https://docs.astral.sh/uv/), in the range of versions set by `required-version` in the `[tool.uv]` table of [pyproject.toml](./pyproject.toml), and [rustup](https://rustup.rs); the Rust toolchain is pinned in [rust-toolchain.toml](./rust-toolchain.toml) and rustup installs it the first time you run `cargo`.
 
 1. Pick or open an issue (with a template), then fork the repository and clone your fork
   ```bash
