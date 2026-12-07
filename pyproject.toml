@@ -53,9 +53,11 @@ module-name = "recsyslearn._core"
 exclude = ["rust-toolchain.toml"]
 
 [tool.uv]
-# Read by uv locally and by astral-sh/setup-uv in CI, so that both use the same minor
-# version of uv and read and write uv.lock in the same way. Raise it on purpose.
-required-version = ">=0.13.13,<0.14"
+# Dependabot updates uv.lock with its own uv and stops when that version is outside
+# this range: keep the lower bound at or below Dependabot's (uv/helpers/requirements.txt
+# in dependabot-core) and add no upper bound. CI pins its minor version in the
+# UV_VERSION variable of the workflows.
+required-version = ">=0.13.7"
 default-groups = ["dev"]
 # Rebuild the extension when the Rust sources change.
 cache-keys = [

@@ -9,6 +9,10 @@ on:
 permissions:
     contents: read
 
+env:
+    # The minor version of uv, as in ci.yml; pyproject.toml only sets the oldest allowed.
+    UV_VERSION: "0.13.x"
+
 jobs:
     wheels:
         name: Wheel for ${{ matrix.target }} (${{ matrix.manylinux || matrix.os }})
@@ -31,6 +35,7 @@ jobs:
             - name: Set up uv
               uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
               with:
+                  version: ${{ env.UV_VERSION }}
                   python-version: "3.12"
                   # uv only creates the environment that tests the wheel. Saving its cache
                   # fails in the jobs that do not test, which never run uv.
