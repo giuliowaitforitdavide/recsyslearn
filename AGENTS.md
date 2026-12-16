@@ -17,6 +17,7 @@ computations run in a Rust core (`crates/recsyslearn-core`) exposed through PyO3
 | [docs/development/architecture.md](docs/development/architecture.md) | Before touching code: layers, data contract, invariants, documentation in the code, performance. |
 | [docs/development/testing.md](docs/development/testing.md) | Before writing code: tests come first. |
 | [docs/development/security.md](docs/development/security.md) | Always: what must never be done. |
+| [docs/development/writing.md](docs/development/writing.md) | Before writing or reviewing prose: docstrings, documentation, guides; language, notation, references. |
 
 ## Rules that are never optional
 
@@ -88,7 +89,7 @@ The scale is the [Netlify Feedback Ladder](https://www.netlify.com/blog/2020/03/
 
 | Level | Blocks the merge | Meaning in recsyslearn |
 | --- | --- | --- |
-| Mountain | Yes, fix immediately | Wrong results; a formula that differs from the cited source; a panic, crash or memory-safety problem; an argument modified; a security problem. |
+| Mountain | Yes, fix immediately | Wrong results; a formula that differs from the cited source; a statement about a paper that the paper contradicts; a panic, crash or memory-safety problem; an argument modified; a security problem. |
 | Boulder | Yes | A mandatory rule of the guides is broken: code in the wrong layer, an invariant violated, missing or implementation-derived tests, a weakened check, a clear performance regression, the template, the labels or Conventional Commits not followed, undocumented public code. |
 | Pebble | No, needs a follow-up issue | An untested edge case, incomplete documentation, a choice left undocumented. |
 | Sand | No, to be considered | An alternative design or approach. |

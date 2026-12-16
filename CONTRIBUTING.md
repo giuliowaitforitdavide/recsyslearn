@@ -163,6 +163,7 @@ recsyslearn only contains metrics that can be traced back to a published definit
 Improvements to the documentation are always welcome. The user documentation lives in the [docs](./docs) folder and in the docstrings of [python/recsyslearn](./python/recsyslearn); it is written in [reStructuredText](https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html), built with [Sphinx](https://www.sphinx-doc.org/en/master/) and published on [Read the Docs](https://recsyslearn.readthedocs.io).
 To build it locally, run the last command of the [testing guide](./docs/development/testing.md#commands).
 Then open `docs/_build/html/index.html` in your browser. The code of the quickstart is executed by the test-suite, so keep it runnable.
+Follow the [writing guide](./docs/development/writing.md) for the language, the notation and the references.
 
 ## Development Guidelines
 
