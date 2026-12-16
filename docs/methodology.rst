@@ -69,7 +69,7 @@ at least one relevant item.
   [McSherry2008]_.
 * Normalisation at a cutoff: [Tamm2021]_ (Section 4.4) find three in libraries,
   :math:`x_u = k`, :math:`|Rel_u|` and :math:`\min(k, |Rel_u|)`, and show that the
-  choice changes MAP@20 by up to 1.7 times on the same lists. The default,
+  choice changes MAP\@20 by up to 1.7 times on the same lists. The default,
   ``normalization="truncated"``, is :math:`\min(k, |Rel_u|)`: a perfect list then scores
   1 at every cutoff, as nDCG@k does here. ``"relevant"`` is :math:`|Rel_u|`, the
   definition of [McSherry2008]_, which [Tamm2021]_ call the original one. :math:`x_u = k`
@@ -353,7 +353,7 @@ it. They download the data on first use and are run with ``pytest -m integration
        ``score``, the expected nDCG over the orders lies between the same two extremes.
 
    * - :func:`~recsyslearn.accuracy.map`
-     - MAP@20 of EASE on MovieLens-20m, Table 1 of [Tamm2021]_, from the top 20 with
+     - MAP\@20 of EASE on MovieLens-20m, Table 1 of [Tamm2021]_, from the top 20 with
        scores and the test set published by the authors.
      - The printed values of the two normalisations offered are reproduced, 0.032 with
        ``"relevant"`` and 0.039 with ``"truncated"``, and so are the unrounded values the
