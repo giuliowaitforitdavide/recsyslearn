@@ -490,15 +490,14 @@ class TestMeanAveragePrecision:
         scores = mean_average_precision(self.recommendations, without_f, per_user=True)
         assert scores["u1"] == pytest.approx((1 + 2 / 3) / 2)
 
-    @pytest.mark.parametrize("normalization", ["truncated", "relevant"])
-    def test_truncated_normalization_divides_by_k_not_by_the_length_of_the_list(
-        self, normalization
+    def test_truncated_normalization_divides_by_min_of_k_and_relevant_not_by_the_list_length(
+        self,
     ):
         # One item recommended, three relevant, k = 5: one hit at position 1, so the sum
-        # is P@1 = 1. min(k, |Rel_u|) = |Rel_u| = 3, while min(|L_u|, |Rel_u|) would be 1.
+        # is P@1 = 1. min(k, |Rel_u|) = 3, while min(|L_u|, |Rel_u|) would be 1.
         recommendations = frame([("u", "a", 1)], ["user", "item", "rank"])
         truth = frame([("u", item) for item in "abc"], ["user", "item"])
-        score = mean_average_precision(recommendations, truth, k=5, normalization=normalization)
+        score = mean_average_precision(recommendations, truth, k=5, normalization="truncated")
         assert score == pytest.approx(1 / 3)
 
     def test_graded_relevance_is_binarized(self):

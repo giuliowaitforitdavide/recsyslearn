@@ -366,7 +366,8 @@ def kl_divergence(
     regarded as fair. It is 0 when the benefit is distributed exactly as the target
     and grows as it departs from it; it is infinite when a group that the target
     excludes (:math:`Q(g) = 0`) receives some benefit. No smoothing is applied: any
-    smoothing constant would be arbitrary and would change every result.
+    smoothing constant would be arbitrary and would change every result. A group without
+    benefit adds nothing, since :math:`0 \log 0 = 0`.
 
     Parameters
     ----------
@@ -447,7 +448,8 @@ def mutual_information(
     where :math:`P(x, y)` is the share of the benefit carried by the recommendations
     of items of group :math:`y` to users of group :math:`x`. It is 0 when the groups of
     items a user is shown do not depend on the group of the user, and it is bounded by
-    the entropy of either marginal.
+    the entropy of either marginal. A pair of groups without benefit adds nothing, since
+    :math:`0 \log 0 = 0`.
 
     Parameters
     ----------

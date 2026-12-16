@@ -61,12 +61,14 @@ Choices:
   does not change. *Why:* a missing position holds no item; padding the list, or cutting
   the ideal ranking at :math:`|L_u|`, would let a recommender raise its score by
   returning fewer items.
-* **The ideal ranking.** *Source:* [Jarvelin2002]_ build it from the recall base of the
-  query. *Choice:* it holds all the relevant items of the user, also when they are more
+* **The ideal ranking.** *Source:* [Jarvelin2002]_ (Section 2.2) build the ideal vector
+  from the recall base of the search topic, not from the result of a technique. *Choice:* it holds all the relevant items of the user, also when they are more
   than the list is long. *Why:* it is the recall base of [Jarvelin2002]_; relevant items
   that are never recommended must lower the score.
-* **Relevance 0 and negative relevance.** *Source:* the gains :math:`r` and
-  :math:`2^r - 1` are defined for :math:`r \geq 0`. *Choice:* a pair listed with a
+* **Relevance 0 and negative relevance.** *Source:* [Jarvelin2002]_ (Section 2.1) use
+  relevance scores from 0, "no value", to 3, and [Burges2005]_ (Section 6.1) give
+  unlabeled documents a rating of 0, whose gain :math:`2^r - 1` is 0; neither uses a
+  negative relevance. *Choice:* a pair listed with a
   relevance of 0 is not relevant; a negative relevance is refused. *Why:* both gains are
   0 at :math:`r = 0`; a negative gain has no ideal ranking.
 * **Gains that are not finite.** *Source:* not discussed. *Choice:* a relevance whose
@@ -99,12 +101,12 @@ at least one relevant item.
 
 Choices:
 
-* **Graded relevance.** *Source:* [McSherry2008]_ define the average precision for
-  binary relevance, :math:`rel(v) \in \{0, 1\}`. *Choice:* a pair whose ``rating`` is
+* **Graded relevance.** *Source:* [McSherry2008]_ (Section 2) define the average
+  precision for binary relevance, :math:`rel(v) \in \{0, 1\}`. *Choice:* a pair whose ``rating`` is
   positive is relevant, a rating of 0 is not, and a negative or non-finite rating is
   refused. *Why:* it keeps the definition of the source; the refusals are those of nDCG.
 * **The relevant items in the denominator.** *Source:* the result vector of
-  [McSherry2008]_ holds every judged document; the lists here hold only the recommended
+  [McSherry2008]_ (Section 2) holds the judged results of a query; the lists here hold only the recommended
   ones. *Choice:* :math:`|Rel_u|` counts every relevant item of the ground truth,
   recommended or not. *Why:* otherwise a list that contains all of its own relevant
   items would score 1 whatever it misses; relevant items that are never recommended
@@ -182,8 +184,8 @@ counting as zero those after the cutoff. Without ties it is the usual sum.
 
 Choices:
 
-* **Probability of an order.** *Source:* [McSherry2008]_ average over all the orders of
-  the tied items. *Choice:* every order of a tie is equally likely, independently for
+* **Probability of an order.** *Source:* [McSherry2008]_ (Section 2) average over all
+  the consistent orders of the tied items. *Choice:* every order of a tie is equally likely, independently for
   each user. *Why:* the input carries no information that favors one order.
 * **Groups in the fairness metrics.** *Source:* [Diaz2020]_ (Eq. 4) define the expected
   exposure of an item. *Choice:* the probability of a group is the ratio of the expected
@@ -216,8 +218,8 @@ Catalog coverage of [Ge2010]_: :math:`I` is the set of all the available items.
 
 Choices:
 
-* **The catalog.** *Source:* [Ge2010]_ define :math:`I` as the set of all the available
-  items. *Choice:* the catalog is passed explicitly. *Why:* the items that could be
+* **The catalog.** *Source:* not discussed: the definition needs the set :math:`I` of
+  the available items. *Choice:* the catalog is passed explicitly. *Why:* the items that could be
   recommended cannot be deduced from the recommendations.
 * **Repeated identifiers in the catalog.** *Source:* :math:`I` is a set. *Choice:* an
   identifier repeated in the catalog counts once. *Why:* it is one item.
@@ -336,11 +338,13 @@ Choices:
 * **A target that does not sum to 1.** *Source:* :math:`Q` is a distribution. *Choice:*
   it must sum to 1 within :math:`10^{-6}`. *Why:* the tolerance admits shares rounded to
   six decimals.
-* **The number of groups of the normalized entropy.** *Source:* [Patro2020]_ divide by
-  :math:`\log_2 n`. *Choice:* :math:`n` counts every group of ``groups``, also those
+* **The number of groups of the normalized entropy.** *Source:* [Patro2020]_ (Section
+  8.0.1, Eq. 4) take the logarithm in base :math:`n`, which divides the entropy by
+  :math:`\log n`, with :math:`n` the producers, all of them in the sum. *Choice:* :math:`n` counts every group of ``groups``, also those
   that receive no benefit; at least two are required. *Why:* the groups are the
-  population whose fairness is measured, and a group that receives nothing is the least
-  fair outcome, not one to drop; :math:`\log_2 1 = 0` cannot divide.
+  population whose fairness is measured, as the producers of [Patro2020]_, and a group
+  that receives nothing is the least fair outcome, not one to drop; :math:`\log_2 1 = 0`
+  cannot divide.
 
 Segmentation
 ------------
@@ -420,8 +424,8 @@ as in [Ekstrand2018]_.
 
 Choices:
 
-* **The label of the missing values.** *Source:* [Ekstrand2018]_ keep the users without
-  a value as a group of their own. *Choice:* it is ``"unknown"`` unless another is
+* **The label of the missing values.** *Source:* [Ekstrand2018]_ (Figures 3 and 6)
+  keep the users without a gender as a group of their own, labeled "NA" or "Unknown". *Choice:* it is ``"unknown"`` unless another is
   given, and a label that is already a value of the attribute is refused while some
   values are missing. *Why:* two groups must not be merged under one label by accident.
 

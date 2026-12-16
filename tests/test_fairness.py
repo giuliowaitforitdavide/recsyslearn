@@ -107,6 +107,12 @@ class TestEntropy:
         groups = frame([(f"i{n}", f"G{n}") for n in range(1, 5)], ["item", "group"])
         assert entropy(recommendations, groups, exposure="flat") == pytest.approx(2.0)
 
+    def test_a_group_without_benefit_adds_nothing_to_the_entropy(self):
+        # 0 log 0 = 0: G1 and G2 share the flat exposure equally (H = 1 bit), and G3,
+        # which receives nothing, leaves it at 1 bit.
+        groups = pd.concat([ITEM_GROUPS, frame([("i5", "G3")], ["item", "group"])])
+        assert entropy(RECOMMENDATIONS, groups, exposure="flat") == pytest.approx(1.0)
+
     def test_single_group_has_no_entropy(self):
         assert entropy(RECOMMENDATIONS, ITEM_GROUPS, k=1) == 0.0
 
@@ -523,6 +529,23 @@ class TestScores:
         shared = (PHI[0] + PHI[1]) / 2
         distribution = group_distribution(scored, ITEM_GROUPS)
         assert distribution["G2"] == pytest.approx(shared / (2 * shared + PHI[2]))
+
+    def test_group_probability_is_the_ratio_of_the_expected_benefits(self):
+        # i1 (G1, relevance 2) and i3 (G2, relevance 1) are tied: each expects the exposure
+        # e = (1 + phi_2) / 2, so P(G1) = 2e / 3e = 2/3. The mean over the two orders of
+        # the ratio of each order differs: (2 / (2 + phi_2) + 2 phi_2 / (1 + 2 phi_2)) / 2.
+        scored = frame([("u1", "i1", 5.0), ("u1", "i3", 5.0)], ["user", "item", "score"])
+        truth = frame([("u1", "i1", 2.0), ("u1", "i3", 1.0)], ["user", "item", "rating"])
+        distribution = group_distribution(scored, ITEM_GROUPS, ground_truth=truth)
+        assert distribution["G1"] == pytest.approx(2 / 3)
+        mean_of_ratios = (2 / (2 + PHI[1]) + 2 * PHI[1] / (1 + 2 * PHI[1])) / 2
+        assert distribution["G1"] != pytest.approx(mean_of_ratios)
+
+    def test_entropy_is_that_of_the_expected_benefits_not_the_mean_over_the_orders(self):
+        # i1 (G1) and i3 (G2) are tied for the only position: each expects half of its
+        # exposure, so H = 1 bit, while each single order gives one group everything, H = 0.
+        scored = frame([("u1", "i1", 5.0), ("u1", "i3", 5.0)], ["user", "item", "score"])
+        assert entropy(scored, ITEM_GROUPS, k=1) == pytest.approx(1.0)
 
     @pytest.mark.parametrize("effectiveness", [False, True])
     @pytest.mark.parametrize("exposure", ["logarithmic", "flat"])
