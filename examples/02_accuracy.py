@@ -1,8 +1,9 @@
-"""Ranking accuracy: nDCG@k on implicit and on explicit feedback."""
+"""Ranking accuracy: nDCG@k on implicit and explicit feedback, and MAP@k."""
 
 import numpy as np
 import pandas as pd
 
+from recsyslearn import accuracy
 from recsyslearn.accuracy import ndcg
 
 # Top-10 lists of a model for 943 users (user, item, rank) and one held-out
@@ -60,3 +61,14 @@ rated = pd.concat([rated, first]).drop_duplicates(["user", "item"])
 for gain in ("linear", "exponential"):
     value = ndcg(top_k, rated, k=10, gain=gain)
     print(f"graded nDCG@10, {gain:<11} gain: {value:.4f}")
+
+# Mean average precision: the precisions at the positions of the hits, added
+# up and divided by min(k, number of relevant items), the default, so that a
+# perfect list scores 1, or by the number of relevant items. Relevance is
+# binary: every positive rating counts the same. Here the first item of every
+# list was made relevant above, and most users have two relevant items, so at
+# k = 1 the first scores 1 and the second about 1/2.
+# `accuracy.map` is called through its module, not to hide the built-in map.
+for normalization in ("truncated", "relevant"):
+    value = accuracy.map(top_k, rated, k=1, normalization=normalization)
+    print(f"MAP@1, {normalization:<9} normalisation: {value:.4f}")
