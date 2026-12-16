@@ -24,7 +24,9 @@ Accuracy
 
 :func:`~recsyslearn.accuracy.ndcg` at several cutoffs, a score per user and a bootstrap
 interval from it, who is evaluated, and the linear and exponential gain on graded
-relevance; then :func:`~recsyslearn.accuracy.map` and its two normalizations.
+relevance; then :func:`~recsyslearn.accuracy.map` and its two normalizations;
+:func:`~recsyslearn.accuracy.precision` and :func:`~recsyslearn.accuracy.recall` at
+several cutoffs, and the two normalizations of the recall.
 
 .. literalinclude:: ../../examples/02_accuracy.py
     :language: python

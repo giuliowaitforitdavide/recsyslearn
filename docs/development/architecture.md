@@ -58,8 +58,9 @@ pandas DataFrames                                            floats / Series / D
 - Formulas use the *position* of an item in the sorted list, never the raw `rank` or
   `score`. Two items of a user cannot have the same `rank`; they can have the same
   `score`, and then no order is chosen for them: a quantity that is a sum over positions
-  (a discounted gain, an exposure, the self-information of novelty) is replaced by its
-  expected value over the orders of the tie, and what a metric derives from it is
+  (a discounted gain, the hits of precision and recall, an exposure, the
+  self-information of novelty) is replaced by its expected value over the orders of the
+  tie, and what a metric derives from it is
   computed on that expected value; a metric that is not such a sum but has a published
   formula for its mean over the orders (the average precision, McSherry & Najork 2008,
   Section 2.4) returns that exact mean; any other metric (coverage) refuses a tie that
