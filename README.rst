@@ -84,6 +84,8 @@ Accuracy
 ^^^^^^^^
 
 * **nDCG@k**, with linear or exponential gain and binary or graded relevance.
+* **MAP@k**, the mean average precision, with the two normalisations found in the
+  literature.
 
 Beyond accuracy
 ^^^^^^^^^^^^^^^

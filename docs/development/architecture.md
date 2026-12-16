@@ -60,8 +60,10 @@ pandas DataFrames                                            floats / Series / D
   `score`, and then no order is chosen for them: a quantity that is a sum over positions
   (a discounted gain, an exposure, the self-information of novelty) is replaced by its
   expected value over the orders of the tie, and what a metric derives from it is
-  computed on that expected value; a metric that is not such a sum (coverage) refuses a
-  tie that the cutoff splits. Which of these has a published source is recorded in
+  computed on that expected value; a metric that is not such a sum but has a published
+  formula for its mean over the orders (the average precision, McSherry & Najork 2008,
+  Section 2.4) returns that exact mean; any other metric (coverage) refuses a tie that
+  the cutoff splits. Which of these has a published source is recorded in
   [`docs/methodology.rst`](../methodology.rst). Tables that must agree cannot hold identifiers of different types.
 - The full contract is documented for users in [`docs/user/data.rst`](../user/data.rst);
   change both together.

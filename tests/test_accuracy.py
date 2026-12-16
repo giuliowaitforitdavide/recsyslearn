@@ -1,5 +1,6 @@
 """nDCG@k against the formulas of Järvelin & Kekäläinen (2002), Burges et al. (2005)
-and Krichene & Rendle (2020, Eq. 8)."""
+and Krichene & Rendle (2020, Eq. 8); MAP@k against those of McSherry & Najork (2008,
+Section 2.4) and Tamm et al. (2021, Section 4.4)."""
 
 from __future__ import annotations
 
@@ -8,9 +9,11 @@ import math
 import pandas as pd
 import pytest
 from conftest import frame
+from reference import average_precision as reference_average_precision
 from reference import lists_from_rows
 from reference import ndcg as reference_ndcg
 
+from recsyslearn.accuracy import map as mean_average_precision
 from recsyslearn.accuracy import ndcg
 from recsyslearn.errors import InvalidInputError, MissingColumnsError
 
@@ -389,3 +392,159 @@ class TestScores:
         expected = expected_per_user(lists, value)
         actual = ndcg(recommendations, truth, k=k, gain=gain, per_user=True)
         assert actual.to_dict() == pytest.approx(expected, rel=1e-12)
+
+
+class TestMeanAveragePrecision:
+    """The example of issue #113. Ground truth: u1 -> {a, c, f}, u2 -> {y}, u3 -> {}
+    (only a pair of relevance 0). Lists: u1 -> a, b, c, d, e; u2 -> x, y; u3 -> p, q."""
+
+    recommendations = frame(
+        recommend("u1", "abcde") + recommend("u2", "xy") + recommend("u3", "pq"),
+        ["user", "item", "rank"],
+    )
+    truth = frame(
+        [("u1", "a", 1.0), ("u1", "c", 1.0), ("u1", "f", 1.0), ("u2", "y", 1.0), ("u3", "p", 0.0)],
+        ["user", "item", "rating"],
+    )
+
+    @pytest.mark.parametrize("normalization", ["truncated", "relevant"])
+    @pytest.mark.parametrize("k", [5, 10, None])
+    def test_worked_example(self, k, normalization):
+        # u1: hits at 1 and 3, (1 + 2/3) / 3 = 5/9; u2: hit at 2, (1/2) / 1.
+        user1 = (1 + 2 / 3) / 3
+        user2 = (1 / 2) / 1
+        scores = mean_average_precision(
+            self.recommendations, self.truth, k=k, normalization=normalization, per_user=True
+        )
+        assert scores.to_dict() == pytest.approx({"u1": user1, "u2": user2})
+        value = mean_average_precision(
+            self.recommendations, self.truth, k=k, normalization=normalization
+        )
+        assert value == pytest.approx((user1 + user2) / 2)
+        assert value == pytest.approx(19 / 36)
+
+    def test_the_normalisations_differ_at_a_cutoff(self):
+        # u1 at k = 2: one hit, at position 1, out of 3 relevant items.
+        truncated = mean_average_precision(self.recommendations, self.truth, k=2, per_user=True)
+        assert truncated["u1"] == pytest.approx(1 / min(2, 3))
+        relevant = mean_average_precision(
+            self.recommendations, self.truth, k=2, normalization="relevant", per_user=True
+        )
+        assert relevant["u1"] == pytest.approx(1 / 3)
+        assert truncated["u2"] == relevant["u2"] == pytest.approx(1 / 2)
+
+    def test_default_normalisation_is_truncated(self):
+        default = mean_average_precision(self.recommendations, self.truth, k=2)
+        truncated = mean_average_precision(
+            self.recommendations, self.truth, k=2, normalization="truncated"
+        )
+        assert default == truncated
+
+    def test_per_user_series(self):
+        scores = mean_average_precision(self.recommendations, self.truth, per_user=True)
+        assert isinstance(scores, pd.Series)
+        assert scores.index.name == "user"
+        assert scores.name == "map"
+        assert "u3" not in scores.index
+
+    def test_users_with_relevant_items_but_no_list_score_zero(self):
+        truth = pd.concat([self.truth, frame([("u4", "a", 2.0)], ["user", "item", "rating"])])
+        scores = mean_average_precision(self.recommendations, truth, k=5, per_user=True)
+        assert scores["u4"] == 0.0
+        assert mean_average_precision(self.recommendations, truth, k=5) == pytest.approx(
+            ((1 + 2 / 3) / 3 + 1 / 2 + 0) / 3
+        )
+
+    def test_graded_relevance_is_binarised(self):
+        rated = self.truth.assign(rating=[5.0, 0.5, 3.0, 2.0, 0.0])
+        assert mean_average_precision(self.recommendations, rated) == pytest.approx(19 / 36)
+
+    def test_a_perfect_list_scores_one_at_every_cutoff(self):
+        truth = frame([("u", item) for item in "abc"], ["user", "item"])
+        for k in (1, 2, 3, 5, None):
+            assert mean_average_precision(RECOMMENDATIONS, truth, k=k) == 1.0
+        assert mean_average_precision(
+            RECOMMENDATIONS, truth, k=2, normalization="relevant"
+        ) == pytest.approx(2 / 3)
+
+    def test_tied_scores_give_the_mean_over_the_orders(self):
+        # McSherry & Najork (2008, Section 2.4): a and b tied at the top, only a is
+        # relevant; the orders (a, b) and (b, a) have AP 1 and 1/2.
+        scored = frame([("u", "a", 1.0), ("u", "b", 1.0)], ["user", "item", "score"])
+        truth = frame([("u", "a")], ["user", "item"])
+        assert mean_average_precision(scored, truth) == pytest.approx((1 + 1 / 2) / 2)
+        assert mean_average_precision(scored, truth, k=1) == pytest.approx(1 / 2)
+
+    def test_inputs_are_not_modified(self):
+        recommendations, truth = self.recommendations.copy(), self.truth.copy()
+        mean_average_precision(self.recommendations, self.truth, k=2, per_user=True)
+        pd.testing.assert_frame_equal(self.recommendations, recommendations)
+        pd.testing.assert_frame_equal(self.truth, truth)
+
+
+class TestMeanAveragePrecisionErrors:
+    truth = frame([("u", "b")], ["user", "item"])
+
+    def test_missing_columns(self):
+        with pytest.raises(MissingColumnsError):
+            mean_average_precision(RECOMMENDATIONS[["user", "rank"]], self.truth)
+        with pytest.raises(MissingColumnsError):
+            mean_average_precision(RECOMMENDATIONS, self.truth[["item"]])
+
+    @pytest.mark.parametrize("k", [0, -1, 2.5, "3", True])
+    def test_invalid_k(self, k):
+        with pytest.raises(InvalidInputError, match="k must be a positive integer"):
+            mean_average_precision(RECOMMENDATIONS, self.truth, k=k)
+
+    def test_unknown_normalisation(self):
+        with pytest.raises(InvalidInputError, match="normalization must be 'truncated'"):
+            mean_average_precision(RECOMMENDATIONS, self.truth, normalization="k")
+
+    def test_negative_relevance(self):
+        with pytest.raises(InvalidInputError, match="finite and non-negative"):
+            mean_average_precision(RECOMMENDATIONS, self.truth.assign(rating=-1.0))
+
+    def test_no_relevant_item_at_all(self):
+        with pytest.raises(InvalidInputError, match="contains no relevant item"):
+            mean_average_precision(RECOMMENDATIONS, self.truth.assign(rating=0.0))
+
+
+@pytest.mark.parametrize("k", [1, 5, 10, 50, None])
+@pytest.mark.parametrize("normalization", ["truncated", "relevant"])
+def test_map_agrees_with_the_reference_implementation(random_data, k, normalization):
+    recommendations, truth = random_data["recommendations"], random_data["ground_truth"]
+    # Some pairs of relevance 0, which are not relevant.
+    truth = truth.assign(rating=truth["rating"].where(truth.index % 4 != 0, 0.0))
+    lists = lists_from_rows(recommendations.itertuples(index=False))
+    relevance = {}
+    for user, item, grade in truth.itertuples(index=False):
+        relevance.setdefault(user, {})[item] = grade
+    expected = reference_average_precision(lists, relevance, k, normalization)
+    actual = mean_average_precision(recommendations, truth, k=k, normalization=normalization)
+    assert actual == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize("normalization", ["truncated", "relevant"])
+@pytest.mark.parametrize("k", [1, 3, 6, 9, None])
+def test_map_agrees_with_the_average_over_every_order_of_the_ties(tied_data, k, normalization):
+    from conftest import scored_lists
+    from reference import expected_per_user
+
+    recommendations, truth = tied_data["recommendations"], tied_data["ground_truth"]
+    relevance = {}
+    for user, item, grade in truth.itertuples(index=False):
+        relevance.setdefault(user, {})[item] = grade
+
+    def value(user, order):
+        return reference_average_precision({user: order}, {user: relevance[user]}, k, normalization)
+
+    lists = {
+        user: scored
+        for user, scored in scored_lists(recommendations).items()
+        if any(grade > 0 for grade in relevance.get(user, {}).values())
+    }
+    expected = expected_per_user(lists, value)
+    actual = mean_average_precision(
+        recommendations, truth, k=k, normalization=normalization, per_user=True
+    )
+    assert actual.to_dict() == pytest.approx(expected, rel=1e-12)

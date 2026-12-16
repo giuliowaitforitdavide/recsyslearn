@@ -2,7 +2,7 @@
 //!
 //! The crate implements, from their definition in the literature:
 //!
-//! * [`accuracy`] - nDCG@k;
+//! * [`accuracy`] - nDCG@k and average precision@k;
 //! * [`beyond_accuracy`] - catalog coverage and novelty;
 //! * [`fairness`] - entropy, Kullback-Leibler divergence and mutual information of the
 //!   distribution of recommendations over groups of users or items;

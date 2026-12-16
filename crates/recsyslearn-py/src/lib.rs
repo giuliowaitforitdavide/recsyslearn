@@ -60,12 +60,25 @@ fn parse_gain(py: Python<'_>, name: &str) -> PyResult<core::accuracy::Gain> {
     }
 }
 
+fn parse_normalization(py: Python<'_>, name: &str) -> PyResult<core::accuracy::Normalization> {
+    match name {
+        "truncated" => Ok(core::accuracy::Normalization::Truncated),
+        "relevant" => Ok(core::accuracy::Normalization::Relevant),
+        other => Err(invalid_input(
+            py,
+            &core::Error::InvalidValue(format!(
+                "normalization must be 'truncated' or 'relevant', got {other:?}"
+            )),
+        )),
+    }
+}
+
 /// Native implementation of the `recsyslearn` Python package.
 #[pymodule]
 mod _core {
     use super::{
         Bound, IntoPyArray, PyArray1, PyReadonlyArray1, PyResult, Python, core, parse_exposure,
-        parse_gain, pyclass, pyfunction, pymethods, run,
+        parse_gain, parse_normalization, pyclass, pyfunction, pymethods, run,
     };
     use core::fairness::{BenefitDistribution, Partition};
 
@@ -151,6 +164,24 @@ mod _core {
         let gain = parse_gain(py, gain)?;
         let (lists, truth) = (&lists.get().0, &truth.get().0);
         let scores = run(py, || core::accuracy::ndcg(lists, truth, k, gain))?;
+        Ok(scores.into_pyarray(py))
+    }
+
+    /// AP@k of every user (NaN where the user has no relevant item).
+    #[pyfunction]
+    #[pyo3(signature = (lists, truth, k, normalization))]
+    fn average_precision<'py>(
+        py: Python<'py>,
+        lists: &Bound<'py, RankedLists>,
+        truth: &Bound<'py, GroundTruth>,
+        k: Option<usize>,
+        normalization: &str,
+    ) -> PyResult<Bound<'py, PyArray1<f64>>> {
+        let normalization = parse_normalization(py, normalization)?;
+        let (lists, truth) = (&lists.get().0, &truth.get().0);
+        let scores = run(py, || {
+            core::accuracy::average_precision(lists, truth, k, normalization)
+        })?;
         Ok(scores.into_pyarray(py))
     }
 

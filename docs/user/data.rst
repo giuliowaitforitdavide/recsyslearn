@@ -96,9 +96,12 @@ them do. Their relative order is then unknown, and recsyslearn does not choose o
   tied items is equally likely, computed exactly and without sampling (McSherry &
   Najork, 2008). An item tied across the cutoff counts for the probability that it
   falls within it;
-* :func:`~recsyslearn.beyond_accuracy.novelty` does the same. No paper treats ties for
-  novelty: recsyslearn applies the formula of the nDCG to it, because novelty is a sum
-  over positions too;
+* :func:`~recsyslearn.accuracy.map` also returns the value expected over the orders,
+  computed exactly with the formula McSherry & Najork (2008) give for the average
+  precision;
+* :func:`~recsyslearn.beyond_accuracy.novelty` does the same as nDCG. No paper treats
+  ties for novelty: recsyslearn applies the formula of the nDCG to it, because novelty
+  is a sum over positions too;
 * the fairness metrics give each tied item the exposure it is expected to receive
   (Diaz et al., 2020) and are then computed on those expected exposures. The result is
   *not* the mean of the metric over the orders: two tied items of two groups with a

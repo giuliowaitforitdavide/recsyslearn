@@ -53,6 +53,39 @@ ideal ranking; a relevance whose exponential gain is not a finite number
 (:math:`r \geq 1024`) is refused, and so are gains so large that their sum is not one
 (the score would be :math:`\infty / \infty`).
 
+:func:`recsyslearn.accuracy.map`
+
+.. math::
+
+    P@p(u) = \frac{|L_u[1..p] \cap Rel_u|}{p}
+    \qquad
+    \mathrm{AP@}k(u) = \frac{1}{x_u} \sum_{p=1}^{\min(k, |L_u|)} P@p(u) \cdot
+        \mathbb{1}[L_u[p] \in Rel_u]
+
+and :math:`\mathrm{MAP@}k` is the mean of :math:`\mathrm{AP@}k(u)` over the users with
+at least one relevant item.
+
+* Average precision, normalised by the number of relevant items: Section 2.4 of
+  [McSherry2008]_.
+* Normalisation at a cutoff: [Tamm2021]_ (Section 4.4) find three in libraries,
+  :math:`x_u = k`, :math:`|Rel_u|` and :math:`\min(k, |Rel_u|)`, and show that the
+  choice changes MAP\@20 by up to 1.7 times on the same lists. The default,
+  ``normalization="truncated"``, is :math:`\min(k, |Rel_u|)`: a perfect list then scores
+  1 at every cutoff, as nDCG@k does here. ``"relevant"`` is :math:`|Rel_u|`, the
+  definition of [McSherry2008]_, which [Tamm2021]_ call the original one. :math:`x_u = k`
+  is not offered: it penalises users with fewer than :math:`k` relevant items, and no
+  paper defines it as the average precision. Without a cutoff the two options coincide.
+
+Choices: relevance is binary, as in [McSherry2008]_ (:math:`rel(v) \in \{0, 1\}`): a
+pair whose ``rating`` is positive is relevant, a rating of 0 is not, and a negative or
+non-finite rating is refused, as for nDCG; :math:`|Rel_u|` counts the relevant items of
+the ground truth, recommended or not (the result vector of [McSherry2008]_ holds every
+judged document, the lists here only the recommended ones), so relevant items that are
+never recommended lower the score, as in [Tamm2021]_; users without relevant items are
+left out of the mean, since the metric is 0/0 for them; users with relevant items but no
+recommendations score 0; positions missing from a list shorter than :math:`k` add
+nothing and do not change the denominator.
+
 Order of the lists and tied scores
 ----------------------------------
 
@@ -80,6 +113,21 @@ counting as zero those after the cutoff. Without ties it is the usual sum.
 * :func:`recsyslearn.accuracy.ndcg`: the formula above; the ideal DCG is unchanged
   ("the normalization step is independent of ties", [McSherry2008]_). For one relevant
   item it reduces to Eq. 2 of [Guo2026]_.
+* :func:`recsyslearn.accuracy.map`: the average precision is not a sum of independent
+  terms per position, since the precision at a position depends on the items before it,
+  so the formula above does not apply. Section 2.4 of [McSherry2008]_ gives the mean of
+  AP@k over the orders: with :math:`n_i` items in :math:`V_i`, :math:`r_i` of them
+  relevant and :math:`R_i` relevant items before it,
+
+  .. math::
+
+      \mathrm{AP@}k = \frac{1}{x_u} \sum_{j=1}^{k} \frac{r_i}{n_i} \cdot
+          \frac{R_i + (j - t_i - 1) \frac{r_i - 1}{n_i - 1} + 1}{j}
+
+  where :math:`V_i` is the group that holds position :math:`j`. For a group of one item
+  :math:`\frac{r_i - 1}{n_i - 1}` is 0/0, but it multiplies :math:`j - t_i - 1 = 0`, and
+  it is taken as 0. The result is checked against the mean over every order of the ties,
+  enumerated.
 * Fairness: the exposure of an item becomes its *expected* exposure over the orders,
   which is how [Diaz2020]_ (Eq. 4) define the exposure of an item under a distribution
   over rankings; here the distribution is uniform over the orders of the ties and the
@@ -304,6 +352,15 @@ it. They download the data on first use and are run with ``pytest -m integration
        on that order, which the papers do not document. With the popularity passed as
        ``score``, the expected nDCG over the orders lies between the same two extremes.
 
+   * - :func:`~recsyslearn.accuracy.map`
+     - MAP\@20 of EASE on MovieLens-20m, Table 1 of [Tamm2021]_, from the top 20 with
+       scores and the test set published by the authors.
+     - The printed values of the two normalisations offered are reproduced, 0.032 with
+       ``"relevant"`` and 0.039 with ``"truncated"``, and so are the unrounded values the
+       authors stored for the libraries (0.031690 and 0.039272). The lists hold one tie,
+       between two items that are not relevant, so the score and the order of the rows
+       give the same value.
+
 No published result could be reproduced for the following functions.
 
 * :func:`~recsyslearn.beyond_accuracy.novelty`: [Zhou2010]_ prints values of exactly this
@@ -328,6 +385,13 @@ No published result could be reproduced for the following functions.
   for them. Novelty is checked against its mean over every order of the ties,
   enumerated, on small random data; the group distributions against the expected
   benefits obtained from the same enumeration.
+* :func:`~recsyslearn.accuracy.map` on other data: [Anelli2022]_ (Tables 4 and 6) print
+  the MAP of the most-popular baseline on MovieLens 1M and Epinions, but their values
+  (0.159 and 0.141 at 10 and 20 on MovieLens 1M) follow from the published folds only as
+  the mean of P@1 to P@k *without* the relevance indicator, the implementation of Elliot
+  that [Tamm2021]_ (Section 4.4) show differs from the average precision; the definition
+  above gives 0.039 (``"relevant"``) and 0.081 (``"truncated"``) on MovieLens 1M at 10.
+  [FerrariDacrema2021]_ print no MAP for the baselines whose data are public.
 * :func:`~recsyslearn.fairness.entropy`: no paper with public data prints it. It is
   covered indirectly: with a uniform target, the divergence reproduced above equals
   :math:`\log_2 n - H`.
@@ -406,6 +470,9 @@ References
 .. [Singh2018] A. Singh, T. Joachims. *Fairness of exposure in rankings*. KDD 2018.
    https://arxiv.org/abs/1802.07281
 .. [Steck2018] H. Steck. *Calibrated recommendations*. RecSys 2018.
+.. [Tamm2021] Y.-M. Tamm, R. Damdinov, A. Vasilev. *Quality metrics in recommender
+   systems: do we calculate metrics consistently?* RecSys 2021.
+   https://doi.org/10.1145/3460231.3478848
 .. [Vargas2011] S. Vargas, P. Castells. *Rank and relevance in novelty and diversity
    metrics for recommender systems*. RecSys 2011.
    https://doi.org/10.1145/2043932.2043955
