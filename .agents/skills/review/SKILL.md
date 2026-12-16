@@ -105,7 +105,7 @@ Do not start the phases, and do not report findings "just this once".
   Sand and Dust findings are not chased: their actions do not belong to the pull request.
 - **Then review the answers** with the phases below, like any change: a fix can break
   what it touches, miss a case of the same defect, lack the test that would have failed
-  without it, or leave a guide or a docstring describing the old behaviour.
+  without it, or leave a guide or a docstring describing the old behavior.
 - **Nothing else is reopened.** A problem that the diff of this round did not introduce
   is out of scope, even if round 1 missed it: it existed before this change. Mention it
   at most once, outside the findings, as something for the human reviewer.
@@ -138,7 +138,7 @@ Do not start the phases, and do not report findings "just this once".
    under "Not checked". If
    neither the commits nor an issue say what the change is *meant* to do, and the diff
    does not make it obvious, that is a finding of its own: a `question` whose action is
-   for the contributor to state the intended behaviour.
+   for the contributor to state the intended behavior.
 5. Select the reviewers:
 
    | Reviewer | Run it when |
@@ -173,13 +173,13 @@ reviewer reports nothing rather than something it cannot back up.
 - One logical change; no unrelated edits riding along.
 - Lock files changed together with their manifest, and only then; nothing generated is
   committed.
-- A change of public behaviour updates the docstring, `docs/`, `docs/methodology.rst`,
+- A change of public behavior updates the docstring, `docs/`, `docs/methodology.rst`,
   `README.rst` and `python/recsyslearn/_core.pyi` where they apply.
 
 ### Architecture — `docs/development/architecture.md`
 
 - Code is in the right layer: formulas in the core, no logic in the bindings; validation,
-  encoding and labelling in the Python package.
+  encoding and labeling in the Python package.
 - The invariants of each layer hold (no `unsafe`, no panic on user input, deterministic,
   no I/O in the core; inputs never modified, no per-row Python work, only the documented
   exceptions in the Python package).
@@ -194,7 +194,7 @@ reviewer reports nothing rather than something it cannot back up.
   merely unnecessary in your taste.
 - **Correctness against the source**, when the change touches metric code: open the cited
   paper's definition (equation number in the docstring) and compare it term by term with
-  the implementation: summation ranges, normalisation, base of logarithms, the direction
+  the implementation: summation ranges, normalization, base of logarithms, the direction
   of asymmetric quantities, what is averaged over what. If the paper cannot be opened,
   compare with the formula in the docstring and in `docs/methodology.rst`, and put the
   paper under "Not checked". Check that every case the source
@@ -204,7 +204,7 @@ reviewer reports nothing rather than something it cannot back up.
 
 ### Testing — `docs/development/testing.md`
 
-- Behaviour that changed has a test that would fail without the change; a bug fix has a
+- Behavior that changed has a test that would fail without the change; a bug fix has a
   regression test.
 - Expected values are derived in the test from the formula or quoted from a paper, not
   pasted from the implementation's output. A long literal with no derivation next to it
@@ -323,7 +323,7 @@ contradicts the code. Apply the language checks below to every changed line they
 #### Python (`python/`, `tests/`)
 
 - **Mutation of inputs.** Assigning a column, `inplace=True`, `sort_values` / `fillna`
-  reassigned onto an argument's column, or a view written through. Behaviour differs
+  reassigned onto an argument's column, or a view written through. Behavior differs
   between pandas with and without copy-on-write: both are supported.
 - **Index alignment.** pandas aligns on the index, not on position: assigning a Series or
   combining two frames whose indexes differ silently produces NaN or misplaced values.
@@ -444,7 +444,7 @@ With `gh`, that is one call to `POST /repos/{owner}/{repo}/pulls/{number}/review
   re-deriving their output; a *failing* command is reported once, as a single finding.
 - Style preferences that no guide states, naming taste, "could be more idiomatic".
 - Speculation: "might be slow", "could fail" without the input that makes it so.
-- Missing tests for behaviour the change did not touch.
+- Missing tests for behavior the change did not touch.
 - Praise, summaries of the diff, and restatements of what the code does.
 - Anything about how the change was written (by hand or with an agent).
 

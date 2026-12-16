@@ -1,6 +1,6 @@
-//! Accuracy of the ranking: normalised discounted cumulative gain and average precision.
+//! Accuracy of the ranking: normalized discounted cumulative gain and average precision.
 //!
-//! # Normalised discounted cumulative gain
+//! # Normalized discounted cumulative gain
 //!
 //! For a user `u` with recommendation list `L_u` (best first) and relevance `rel_u(i)`
 //! taken from the held-out ground truth,
@@ -47,7 +47,7 @@ pub enum Gain {
     /// `g(r) = r` (Järvelin & Kekäläinen 2002).
     #[default]
     Linear,
-    /// `g(r) = 2^r - 1` (Burges et al. 2005), which emphasises highly relevant items.
+    /// `g(r) = 2^r - 1` (Burges et al. 2005), which emphasizes highly relevant items.
     Exponential,
 }
 
@@ -65,7 +65,7 @@ impl Gain {
 /// What the sum of the precisions at the hits is divided by, in the average precision.
 ///
 /// Both make a perfect list score 1 without a cutoff. Tamm et al. (2021, Section 4.4)
-/// show that libraries also divide by `k`, which penalises users with fewer than `k`
+/// show that libraries also divide by `k`, which penalizes users with fewer than `k`
 /// relevant items; no paper defines it as the average precision, and it is not offered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Normalization {
@@ -171,7 +171,7 @@ pub fn ndcg(
 
 /// AP@k of every user; `NaN` for users without relevant items.
 ///
-/// `k = None` evaluates the lists in full, and the two normalisations then coincide. A
+/// `k = None` evaluates the lists in full, and the two normalizations then coincide. A
 /// pair of the ground truth is relevant when its relevance is positive. With tied scores
 /// the result is the mean of AP@k over all the orders of the tied items, obtained with
 /// the formula of `McSherry` & Najork (2008, Section 2.4): for the group `V_i` of `n_i`
@@ -510,7 +510,7 @@ mod tests {
                 assert!(close(score, hits / 3.0), "{normalization:?} k={k:?}");
             }
         }
-        // Cutoff 2: one hit, at position 1; the two normalisations differ.
+        // Cutoff 2: one hit, at position 1; the two normalizations differ.
         let truncated = average_precision(&lists, &truth, Some(2), Normalization::Truncated);
         assert!(close(truncated.unwrap()[0], 1.0 / 2.0));
         let relevant = average_precision(&lists, &truth, Some(2), Normalization::Relevant);

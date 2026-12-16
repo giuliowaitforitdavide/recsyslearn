@@ -83,8 +83,8 @@ ordered by a ``rank`` or by a ``score`` column, and scores can be tied.
 Accuracy
 ^^^^^^^^
 
-* **nDCG@k**, with linear or exponential gain and binary or graded relevance.
-* **MAP@k**, the mean average precision, with the two normalisations found in the
+* **nDCG\@k**, with linear or exponential gain and binary or graded relevance.
+* **MAP\@k**, the mean average precision, with the two normalizations found in the
   literature.
 
 Beyond accuracy

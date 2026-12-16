@@ -1,4 +1,4 @@
-"""Reproduce the nDCG of the most-popular baseline in Tables 8 and 9 of
+"""Reproduce the nDCG of the most-popular baseline in Tables 7 and 8 of
 
     M. Ferrari Dacrema, S. Boglio, P. Cremonesi, D. Jannach. "A troubling analysis of
     reproducibility and progress in recommender systems research". ACM Transactions on
@@ -97,10 +97,10 @@ def top_popular_ndcg_from_scores(dataset: str, k: int) -> float:
 @pytest.mark.parametrize(
     ("dataset", "k", "printed"),
     [
-        ("ml-1m", 1, 0.1051),  # Table 8
+        ("ml-1m", 1, 0.1051),  # Table 7
         ("ml-1m", 5, 0.2064),
         ("ml-1m", 10, 0.2542),
-        ("pinterest-20", 1, 0.0467),  # Table 9
+        ("pinterest-20", 1, 0.0467),  # Table 8
         ("pinterest-20", 5, 0.1064),
         ("pinterest-20", 10, 0.1409),
     ],

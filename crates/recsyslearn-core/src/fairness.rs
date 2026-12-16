@@ -9,7 +9,7 @@
 //! * *effectiveness* `phi(u, i) * psi(u, i)`, where the utility `psi` is the relevance
 //!   of the pair in the ground truth.
 //!
-//! The benefit is normalised over the whole user x item space,
+//! The benefit is normalized over the whole user x item space,
 //! `P(u, i) = theta(u, i) / sum theta`, and group probabilities are marginals of `P`.
 //! On top of that distribution:
 //!
@@ -38,7 +38,7 @@ pub enum Exposure {
 /// How one side (users or items) of the recommendations is split into blocks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Partition<'a> {
-    /// A single block: the side is marginalised out.
+    /// A single block: the side is marginalized out.
     Whole,
     /// One block per individual.
     Singletons,
@@ -363,7 +363,7 @@ pub fn entropy(distribution: &[f64]) -> Result<f64> {
 pub fn normalized_entropy(distribution: &[f64]) -> Result<f64> {
     if distribution.len() < 2 {
         return Err(Error::invalid(
-            "normalised entropy needs at least two groups",
+            "normalized entropy needs at least two groups",
         ));
     }
     let bits = entropy(distribution)?;
@@ -551,7 +551,7 @@ mod tests {
     }
 
     #[test]
-    fn logarithmic_exposure_is_normalised_over_all_pairs() {
+    fn logarithmic_exposure_is_normalized_over_all_pairs() {
         // phi = 1, 1/log2(3), 1/2 at positions 1, 2, 3; total mass = 2 * (1.5 + 1/log2(3)).
         let second = 1.0 / 3f64.log2();
         let total = 2.0 * (1.5 + second);
@@ -864,7 +864,7 @@ mod tests {
     }
 
     #[test]
-    fn normalised_entropy_divides_by_log2_of_the_number_of_groups() {
+    fn normalized_entropy_divides_by_log2_of_the_number_of_groups() {
         // H([1/2, 1/4, 1/4, 0]) = 1.5 bits, out of log2(4) = 2.
         assert!(close(
             normalized_entropy(&[0.5, 0.25, 0.25, 0.0]).unwrap(),

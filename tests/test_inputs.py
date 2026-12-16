@@ -470,7 +470,7 @@ class TestReviewOfTheWholeChange:
             fairness.mutual_information(RECOMMENDATIONS, item_groups=short)
 
     def test_the_largest_exact_integer_is_accepted(self):
-        # 2**53 is still told apart from its neighbours below: only what lies beyond is refused.
+        # 2**53 is still told apart from its neighbors below: only what lies beyond is refused.
         ranked = RECOMMENDATIONS.assign(rank=[1, 2**53, 1, 2**53])
         assert accuracy.ndcg(ranked, TRUTH) == accuracy.ndcg(RECOMMENDATIONS, TRUTH)
         negative = RECOMMENDATIONS.assign(rank=[-(2**53), 2, -(2**53), 2])

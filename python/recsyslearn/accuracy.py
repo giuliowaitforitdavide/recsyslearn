@@ -35,7 +35,7 @@ def ndcg(
     gain: Literal["linear", "exponential"] = "linear",
     per_user: bool = False,
 ) -> float | pd.Series:
-    r"""Normalised discounted cumulative gain at ``k``.
+    r"""Normalized discounted cumulative gain at ``k``.
 
     For a user :math:`u` with recommendation list :math:`L_u` and relevance
     :math:`rel_u(i)` in the ground truth,
@@ -47,7 +47,7 @@ def ndcg(
         \qquad
         \mathrm{nDCG@}k(u) = \frac{\mathrm{DCG@}k(u)}{\mathrm{IDCG@}k(u)}
 
-    where :math:`\mathrm{IDCG@}k(u)` is the DCG@k of the ideal ranking: *all* the
+    where :math:`\mathrm{IDCG@}k(u)` is the DCG\@k of the ideal ranking: *all* the
     ground-truth items of the user sorted by decreasing gain. With implicit feedback
     this is :math:`\sum_{p=1}^{\min(k, |Rel_u|)} 1 / \log_2(p + 1)`.
 
@@ -75,7 +75,7 @@ def ndcg(
     Returns
     -------
     float or pandas.Series
-        The mean nDCG@k over the users with at least one relevant item in the ground
+        The mean nDCG\@k over the users with at least one relevant item in the ground
         truth, or their scores indexed by user. Users without relevant items are left
         out (the metric is undefined for them); users with relevant items but no
         recommendations score 0.
@@ -180,7 +180,7 @@ def map(
     Returns
     -------
     float or pandas.Series
-        The mean AP@k over the users with at least one relevant item in the ground
+        The mean AP\@k over the users with at least one relevant item in the ground
         truth, or their scores indexed by user. Users without relevant items are left
         out (the metric is 0/0 for them); users with relevant items but no
         recommendations score 0. :math:`|Rel_u|` counts every relevant item of the
@@ -189,11 +189,11 @@ def map(
     Notes
     -----
     When items of a user have the same ``score``, their order is unknown. The result is
-    then the mean of AP@k over all the orders of the tied items, computed exactly with
+    then the mean of AP\@k over all the orders of the tied items, computed exactly with
     the formula of McSherry & Najork (2008, Section 2.4).
 
     Libraries also divide by :math:`k` (Tamm et al., 2021, Section 4.4); that
-    normalisation penalises users with fewer than ``k`` relevant items, no paper
+    normalization penalizes users with fewer than ``k`` relevant items, no paper
     defines it as the average precision, and it is not offered.
 
     Raises

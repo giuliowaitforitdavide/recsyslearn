@@ -7,7 +7,7 @@ from the recommendations and the test set published in the companion repository
 https://github.com/Darel13712/compare_metrics: the top 20 of EASE on MovieLens-20m, with
 their scores, and the held-out interactions, every one of which is relevant.
 
-Table 1 prints three values of MAP@20 for the same lists, one per normalisation of the
+Table 1 prints three values of MAP@20 for the same lists, one per normalization of the
 sum of the precisions at the hits (Section 4.4): 0.032 dividing by |Rel_u| (the
 original definition, here ``normalization="relevant"``), 0.039 dividing by
 min(k, |Rel_u|) (here ``"truncated"``) and 0.023 dividing by k, which recsyslearn does

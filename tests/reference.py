@@ -89,7 +89,7 @@ def novelty(lists, interactions, k):
 
 
 def joint_distribution(lists, k, block_of_user, block_of_item, flat=False, relevance=None):
-    """``{(user block, item block): probability}`` of the normalised benefit."""
+    """``{(user block, item block): probability}`` of the normalized benefit."""
     mass = defaultdict(float)
     for user, items in lists.items():
         for position, item in enumerate(items[:k], 1):
@@ -129,7 +129,7 @@ def expected_joint_distribution(
     scored_lists, k, block_of_user, block_of_item, flat=False, relevance=None
 ):
     """As :func:`joint_distribution`, with the benefit of every pair averaged over the
-    orders of the user's ties before it is normalised."""
+    orders of the user's ties before it is normalized."""
     mass = defaultdict(float)
     for user, scored in scored_lists.items():
         orders = list(tie_orders(scored))

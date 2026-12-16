@@ -45,14 +45,14 @@ print(
 )
 
 # 3. Entropy: how evenly the benefit is spread. In bits, from 0 (one group
-#    takes everything) to log2(number of groups); normalised, from 0 to 1.
+#    takes everything) to log2(number of groups); normalized, from 0 to 1.
 three = segmentation.by_cumulative_interactions(
     train, (0.2, 0.6, 0.2), labels=("head", "mid", "tail")
 )
 value = fairness.entropy(top_k, three)
 print(f"\nentropy over head, mid and tail: {value:.4f} bits of 1.5850")
 value = fairness.entropy(top_k, three, normalize=True)
-print(f"normalised entropy:              {value:.4f}")
+print(f"normalized entropy:              {value:.4f}")
 
 # 4. Kullback-Leibler divergence from the distribution regarded as fair: 0
 #    when the benefit is spread exactly like the target. Without a target,

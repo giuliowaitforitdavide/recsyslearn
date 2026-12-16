@@ -43,7 +43,7 @@ pandas DataFrames                                            floats / Series / D
    encoded together so that they share the codes.
 3. **Compute** (Rust): contiguous NumPy arrays are borrowed without copying, the GIL is
    released, and the core returns plain numbers or arrays indexed by code. Per-user work
-   is parallelised with rayon.
+   is parallelized with rayon.
 4. **Label** (Python): arrays are turned back into floats, or Series / DataFrames indexed
    by the original identifiers.
 
@@ -108,7 +108,7 @@ These hold everywhere; a change that needs to break one must be discussed in an 
 - No per-row Python work: no `DataFrame.apply`, `iterrows` or Python loops over rows. Bulk
   operations go through pandas / NumPy, formulas go to the core. Every term of a
   documented formula is a formula, including the mean over users of a per-user metric
-  (`_core.mean_over_users`), a normalisation and the default of an argument that enters
+  (`_core.mean_over_users`), a normalization and the default of an argument that enters
   the formula (the parity target of `kl_divergence`).
 - Where the rows of a table are a set, their order does not change a result, bit for bit:
   identifiers are coded in their sort order (and an optional table such as a target is
@@ -139,7 +139,7 @@ These hold everywhere; a change that needs to break one must be discussed in an 
   which are Rust's equivalent of docstrings. The `missing_docs` lint requires them on
   every public item; the documentation of a module carries its formulas.
 - **Inline comments (`#`, `//`) are for particular logic only**: a numerical trick, a
-  workaround for a behaviour of pandas or of the compiler, the reason why an apparently
+  workaround for a behavior of pandas or of the compiler, the reason why an apparently
   simpler approach would be wrong, a step taken from a paper's protocol, the derivation
   of an expected value in a test, the provenance of a constant (table, equation). Such a
   comment says *why* or *where from*, never *what* the next line does.
@@ -167,7 +167,7 @@ a change must not make a function asymptotically slower or heavier.
 - **Core**: time linear or `n log n` in the number of rows and memory linear in it. Work
   on arrays indexed by code (counting sorts, compressed sparse rows) rather than hash maps;
   no allocation inside a per-row loop; never a dense user × item structure.
-- **Parallelism**: per-user work may run in parallel with rayon, as long as the result
+- **Parallelizm**: per-user work may run in parallel with rayon, as long as the result
   does not depend on the number of threads (see the determinism invariant): collect
   per-user values in order, do not reduce floating-point sums in parallel.
 - **Measure**: `uv run python benchmarks/benchmark.py [n_users] [n_items] [list_length]`
@@ -180,7 +180,7 @@ a change must not make a function asymptotically slower or heavier.
 1. Core: add it to the relevant module of `recsyslearn-core` (or a new module), operating
    on codes, with its formula in the documentation.
 2. Bindings: expose it in `crates/recsyslearn-py/src/lib.rs` and in `_core.pyi`.
-3. Python: add the public function with validation, encoding and labelling, and list it
+3. Python: add the public function with validation, encoding and labeling, and list it
    in `__all__`.
 4. Documentation: docstring, `docs/api_ref`, `docs/methodology.rst`, and the user guide if
    the data contract or the workflow changes.

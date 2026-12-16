@@ -11,14 +11,14 @@ Test-driven development, with one extra step in front:
 0. **Source.** Read the definition in the paper (see
    [CONTRIBUTING.md](../../CONTRIBUTING.md#adding-or-changing-a-metric-or-a-segmentation))
    and decide every case the paper leaves open.
-1. **Red.** Write a test that states the expected behaviour and run it: it must fail, and
+1. **Red.** Write a test that states the expected behavior and run it: it must fail, and
    fail for the right reason (the function is missing or returns the wrong value, not a
    typo in the test).
 2. **Green.** Write the simplest implementation that makes it pass.
-3. **Refactor.** Clean up with the tests green. Then go back to 1 for the next behaviour.
+3. **Refactor.** Clean up with the tests green. Then go back to 1 for the next behavior.
 
 The same cycle applies to bug fixes: first a test that reproduces the bug and fails, then
-the fix. A pull request that changes behaviour without a test that would have failed
+the fix. A pull request that changes behavior without a test that would have failed
 before it is not complete.
 
 ## Where expected values come from

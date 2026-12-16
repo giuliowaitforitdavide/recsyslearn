@@ -3,13 +3,14 @@
 The metrics follow the probabilistic framework of Amigó, Deldjoo, Mizzaro & Bellogín
 (2023). Every recommended ``(user, item)`` pair carries a *benefit*:
 
-* the **exposure** of the item in the list of the user, which decays with the position
-  as :math:`1 / \\log_2(1 + position)` (``exposure="logarithmic"``) or is the same at
+* the **exposure** of item :math:`i` in the list of user :math:`u`, which decays with
+  its position :math:`pos_u(i)` as :math:`1 / \\log_2(1 + pos_u(i))`
+  (``exposure="logarithmic"``) or is the same at
   every position within the cutoff (``exposure="flat"``);
 * the **effectiveness**, i.e. the exposure multiplied by the relevance of the pair,
   when a ``ground_truth`` is given.
 
-The benefit is normalised over all the pairs into a probability distribution, and the
+The benefit is normalized over all the pairs into a probability distribution, and the
 probability of a group of users (or of items) is the benefit its members receive. The
 metrics describe that distribution, in bits.
 """
@@ -194,8 +195,10 @@ def group_distribution(
     k
         Cutoff; ``None`` uses the whole lists.
     exposure
-        ``"logarithmic"``: :math:`\phi = 1 / \log_2(1 + position)`;
-        ``"flat"``: :math:`\phi = 1`, i.e. recommendations are simply counted.
+        ``"logarithmic"``: :math:`\phi(u, i) = 1 / \log_2(1 + pos_u(i))`, with
+        :math:`pos_u(i)` the position (1 = best) of item :math:`i` in the list of user
+        :math:`u`;
+        ``"flat"``: :math:`\phi(u, i) = 1`, i.e. recommendations are simply counted.
     ground_truth
         Held-out interactions, as in :func:`recsyslearn.accuracy.ndcg`. When given,
         only relevant recommendations carry benefit (weighted by their relevance if a
