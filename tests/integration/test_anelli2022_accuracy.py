@@ -2,8 +2,9 @@
 of Anelli et al. (2022), from the five train/test folds the authors publish for
 MovieLens 1M and Epinions (see :mod:`anelli2022`).
 
-The published folds are unary (ratings above 3 become positive signals, Section 2.1), so
-every test pair is relevant. The users evaluated are those with at least one test item,
+The published folds are unary, so every test pair is relevant: the ratings of MovieLens 1M
+above 3 become positive signals, and Epinions holds trust statements that are already
+unary (Section 2.1). The users evaluated are those with at least one test item,
 and the paper prints the mean over the five folds (Section 2.3) of the mean over the
 users (columns "Pre" and "Rec"). The order of equally popular items is not documented; ascending
 identifier is assumed, as in the reproduction of the coverage of the same paper, and

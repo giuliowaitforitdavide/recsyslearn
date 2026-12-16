@@ -12,8 +12,9 @@ Precision and recall are the only metrics on which every library of Table 1 agre
 holds the unrounded values the libraries returned, checked here to the sixth decimal.
 The recall of the paper divides by |Rel_u| (Section 4.1), here
 ``normalization="relevant"``; no library of the paper computes the truncated variant.
-The paper averages over the users of the test set, which are the users with a relevant
-item; recsyslearn averages over the same users.
+The paper averages "across all the users" (Section 4) without saying which; the
+published values are reproduced by averaging over the users of the test set, which are
+the users with a relevant item and the users recsyslearn averages over.
 """
 
 from __future__ import annotations
