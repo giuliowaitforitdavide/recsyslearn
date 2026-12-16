@@ -17,10 +17,11 @@ this. With the printed values, UserKNN's precision halves from 10 to 20 (0.157 t
 0.076), so it gains no hit, while its recall more than doubles (0.102 to 0.219), which
 needs new hits. With the two columns swapped the precision goes from 0.102 to 0.076 and
 the recall from 0.157 to 0.219: both say that the hits grow by about 1.4 to 1.5 times.
-Every row of the @10 block behaves the same way: the printed precisions say that the hits
-grow by 0.9 to 1.4 times, the printed recalls by 2.0 to 2.3 times, and with the columns
-swapped both say 1.4 to 1.7 times. The MovieLens 1M table and the @20
-block of Table 6 need no such assumption.
+Every row of the @10 block but Random behaves the same way: the printed precisions say
+that the hits grow by 0.9 to 1.4 times, the printed recalls by 2.0 to 2.3 times, and with
+the columns swapped both say 1.4 to 1.7 times. Random is left out: its values (0.001 and
+0.002) are at the limit of the rounding and support neither reading. The MovieLens 1M
+table and the @20 block of Table 6 need no such assumption.
 """
 
 from __future__ import annotations

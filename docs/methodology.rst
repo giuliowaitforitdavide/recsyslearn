@@ -619,9 +619,11 @@ it. They download the data on first use and are run with ``pytest -m integration
        assumed for the coverage above; the opposite order gives the same values. In the
        block at 10 of Table 6 (Epinions) the columns "Pre" and "Rec" appear swapped: the
        computed precision is 0.029 and the recall 0.036, printed the other way round.
-       The table supports the swap: for every algorithm, the printed precisions say
-       that the hits grow from 10 to 20 by 0.9 to 1.4 times, the printed recalls that
-       they double; with the two columns at 10 swapped, both say 1.4 to 1.7 times.
+       The table supports the swap: for every algorithm but Random, the printed
+       precisions say that the hits grow from 10 to 20 by 0.9 to 1.4 times, the printed
+       recalls that they double; with the two columns at 10 swapped, both say 1.4 to
+       1.7 times. Random is left out because its values (0.001 and 0.002) are at the
+       limit of the rounding and support neither reading.
 
 No published result could be reproduced for the following functions.
 
