@@ -31,7 +31,7 @@ Accuracy
     \qquad
     \mathrm{nDCG@}k(u) = \frac{\mathrm{DCG@}k(u)}{\mathrm{IDCG@}k(u)}
 
-* Cumulated gain normalised by the ideal ranking: [Jarvelin2002]_. The ideal ranking
+* Cumulated gain normalized by the ideal ranking: [Jarvelin2002]_. The ideal ranking
   is built from all the relevant items of the user (their "recall base"), not from the
   recommended ones.
 * Discount :math:`1 / \log_2(p + 1)`: [Burges2005]_. [Wang2013]_ calls the logarithmic
@@ -65,15 +65,15 @@ ideal ranking; a relevance whose exponential gain is not a finite number
 and :math:`\mathrm{MAP@}k` is the mean of :math:`\mathrm{AP@}k(u)` over the users with
 at least one relevant item.
 
-* Average precision, normalised by the number of relevant items: Section 2.4 of
+* Average precision, normalized by the number of relevant items: Section 2.4 of
   [McSherry2008]_.
-* Normalisation at a cutoff: [Tamm2021]_ (Section 4.4) find three in libraries,
+* Normalization at a cutoff: [Tamm2021]_ (Section 4.4) find three in libraries,
   :math:`x_u = k`, :math:`|Rel_u|` and :math:`\min(k, |Rel_u|)`, and show that the
   choice changes MAP\@20 by up to 1.7 times on the same lists. The default,
   ``normalization="truncated"``, is :math:`\min(k, |Rel_u|)`: a perfect list then scores
-  1 at every cutoff, as nDCG@k does here. ``"relevant"`` is :math:`|Rel_u|`, the
+  1 at every cutoff, as nDCG\@k does here. ``"relevant"`` is :math:`|Rel_u|`, the
   definition of [McSherry2008]_, which [Tamm2021]_ call the original one. :math:`x_u = k`
-  is not offered: it penalises users with fewer than :math:`k` relevant items, and no
+  is not offered: it penalizes users with fewer than :math:`k` relevant items, and no
   paper defines it as the average precision. Without a cutoff the two options coincide.
 
 Choices: relevance is binary, as in [McSherry2008]_ (:math:`rel(v) \in \{0, 1\}`): a
@@ -116,7 +116,7 @@ counting as zero those after the cutoff. Without ties it is the usual sum.
 * :func:`recsyslearn.accuracy.map`: the average precision is not a sum of independent
   terms per position, since the precision at a position depends on the items before it,
   so the formula above does not apply. Section 2.4 of [McSherry2008]_ gives the mean of
-  AP@k over the orders: with :math:`n_i` items in :math:`V_i`, :math:`r_i` of them
+  AP\@k over the orders: with :math:`n_i` items in :math:`V_i`, :math:`r_i` of them
   relevant and :math:`R_i` relevant items before it,
 
   .. math::
@@ -211,7 +211,7 @@ The metrics implement the framework of [Amigo2023]_, which is the reference used
     \qquad
     P(g) = \sum_{(u, i) \in g} P(u, i)
 
-The benefit is normalised over all the recommended pairs, and the probability of a
+The benefit is normalized over all the recommended pairs, and the probability of a
 group of users (or of items) is the sum over the pairs of its members [Amigo2023]_.
 The three metrics below describe this distribution.
 
@@ -241,7 +241,7 @@ partition into individuals.
 
 [Amigo2023]_ gives no formula for an entropy-based metric; this is the entropy of
 [Shannon1948]_ applied to the same distribution :math:`P`, as described in the appendix
-of [Moscati2023]_. The normalised variant divides by :math:`\log_2 n` as in [Patro2020]_.
+of [Moscati2023]_. The normalized variant divides by :math:`\log_2 n` as in [Patro2020]_.
 
 Choices: :math:`0 \log 0 = 0`; the divergence is infinite when the target excludes a
 group that receives benefit, and no smoothing is applied; the base of the logarithm,
@@ -320,7 +320,9 @@ it. They download the data on first use and are run with ``pytest -m integration
        :func:`~recsyslearn.fairness.group_distribution`
      - Tables 5 and 6 of [Amigo2023]_: 15 fairness measures of 8 recommenders on
        CiteULike and Netflix, from the recommendation lists, test ratings and groups
-       published by the authors.
+       published by the authors. The tables also print an Oracle, left out because the
+       authors' script builds it in the iteration order of a Perl hash, which cannot be
+       reproduced.
      - All the 240 printed values are reproduced, as are the 360 values of the output of
        the authors' implementation stored in their repository. The published ranks
        passed as scores give identical results.
@@ -338,15 +340,15 @@ it. They download the data on first use and are run with ``pytest -m integration
        cut to 20 with the assumed order give the same values at 20 as their ranks.
    * - :func:`~recsyslearn.accuracy.ndcg` with tied scores
      - The toy example of Section 3.2 of [Guo2026]_: one relevant item among 31 tied
-       candidates, expected NDCG\@10 = 0.1466.
+       candidates, expected nDCG\@10 = 0.1466.
      - The printed value is reproduced, and so is the closed form of the paper's Eq. 2
        for other sizes of the tie. The values of the paper's Table 3 (Amazon Beauty) are
        not: its repository holds only the aggregated results, and the release that
        should carry the candidates and their scores has no file attached (checked on
        2026-11-20).
    * - :func:`~recsyslearn.accuracy.ndcg`
-     - nDCG@1, 5 and 10 of the most-popular baseline on MovieLens 1M and Pinterest,
-       Tables 8 and 9 of [FerrariDacrema2021]_, from the data published with [He2017]_.
+     - nDCG\@1, 5 and 10 of the most-popular baseline on MovieLens 1M and Pinterest,
+       Tables 7 and 8 of [FerrariDacrema2021]_, from the data published with [He2017]_.
      - The 6 printed values lie between the results of the two extreme orders of equally
        popular candidates, which differ by less than 0.001. The fourth decimal depends
        on that order, which the papers do not document. With the popularity passed as
@@ -355,7 +357,7 @@ it. They download the data on first use and are run with ``pytest -m integration
    * - :func:`~recsyslearn.accuracy.map`
      - MAP\@20 of EASE on MovieLens-20m, Table 1 of [Tamm2021]_, from the top 20 with
        scores and the test set published by the authors.
-     - The printed values of the two normalisations offered are reproduced, 0.032 with
+     - The printed values of the two normalizations offered are reproduced, 0.032 with
        ``"relevant"`` and 0.039 with ``"truncated"``, and so are the unrounded values the
        authors stored for the libraries (0.031690 and 0.039272). The lists hold one tie,
        between two items that are not relevant, so the score and the order of the rows
@@ -366,7 +368,7 @@ No published result could be reproduced for the following functions.
 * :func:`~recsyslearn.beyond_accuracy.novelty`: [Zhou2010]_ prints values of exactly this
   metric, but the subsets of the data and the random split it used are not public; the
   other sources found either use a different definition (weighted by relevance and
-  rank, or normalised differently) or print no value.
+  rank, or normalized differently) or print no value.
 * :func:`~recsyslearn.segmentation.by_cumulative_interactions`: the thresholds printed in
   [Abdollahpouri2019a]_ and [Abdollahpouri2021]_ for MovieLens 1M do not follow from the
   public dataset under any boundary convention (the items with more than 506 ratings
@@ -388,7 +390,7 @@ No published result could be reproduced for the following functions.
 * :func:`~recsyslearn.accuracy.map` on other data: [Anelli2022]_ (Tables 4 and 6) print
   the MAP of the most-popular baseline on MovieLens 1M and Epinions, but their values
   (0.159 and 0.141 at 10 and 20 on MovieLens 1M) follow from the published folds only as
-  the mean of P@1 to P@k *without* the relevance indicator, the implementation of Elliot
+  the mean of P\@1 to P\@k *without* the relevance indicator, the implementation of Elliot
   that [Tamm2021]_ (Section 4.4) show differs from the average precision; the definition
   above gives 0.039 (``"relevant"``) and 0.081 (``"truncated"``) on MovieLens 1M at 10.
   [FerrariDacrema2021]_ print no MAP for the baselines whose data are public.
@@ -439,9 +441,9 @@ References
    flexible framework for evaluating user and item fairness in recommender systems*.
    User Modeling and User-Adapted Interaction 31, 2021.
    https://doi.org/10.1007/s11257-020-09285-1
-.. [Ekstrand2018] M. D. Ekstrand et al. *All the cool kids, how do they fit in?:
-   cold-start recommendations, online user-level, and demographic effects on recommender
-   evaluation*. FAT* 2018. https://proceedings.mlr.press/v81/ekstrand18b.html
+.. [Ekstrand2018] M. D. Ekstrand, M. Tian, I. Madrazo Azpiazu, J. D. Ekstrand, O. Anuyah,
+   D. McNeill, M. S. Pera. *All the cool kids, how do they fit in?: popularity and
+   demographic biases in recommender evaluation and effectiveness*. FAT* 2018. https://proceedings.mlr.press/v81/ekstrand18b.html
 .. [Ge2010] M. Ge, C. Delgado-Battenfeld, D. Jannach. *Beyond accuracy: evaluating
    recommender systems by coverage and serendipity*. RecSys 2010.
    https://doi.org/10.1145/1864708.1864761
@@ -476,7 +478,7 @@ References
 .. [Vargas2011] S. Vargas, P. Castells. *Rank and relevance in novelty and diversity
    metrics for recommender systems*. RecSys 2011.
    https://doi.org/10.1145/2043932.2043955
-.. [Wang2013] Y. Wang, L. Wang, Y. Li, D. He, W. Chen, T.-Y. Liu. *A theoretical
+.. [Wang2013] Y. Wang, L. Wang, Y. Li, D. He, T.-Y. Liu, W. Chen. *A theoretical
    analysis of NDCG type ranking measures*. COLT 2013. https://arxiv.org/abs/1304.6480
 .. [Zhou2010] T. Zhou, Z. Kuscsik, J.-G. Liu, M. Medo, J. R. Wakeling, Y.-C. Zhang.
    *Solving the apparent diversity-accuracy dilemma of recommender systems*. PNAS

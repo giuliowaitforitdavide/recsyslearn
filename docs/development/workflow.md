@@ -53,8 +53,8 @@ Commit messages follow [Conventional Commits 1.0](https://www.conventionalcommit
 <optional footers, e.g. "Closes #123" or "BREAKING CHANGE: ...">
 ```
 
-- **Types**: `feat` (new behaviour for users), `fix` (bug fix), `perf`, `refactor` (no change
-  in behaviour), `docs`, `test`, `build` (packaging, dependencies), `ci`, `chore`
+- **Types**: `feat` (new behavior for users), `fix` (bug fix), `perf`, `refactor` (no change
+  in behavior), `docs`, `test`, `build` (packaging, dependencies), `ci`, `chore`
   (everything else, e.g. `chore(release): 4.0.1`).
 - **Scopes** (optional) name the area: `accuracy`, `beyond-accuracy`, `fairness`,
   `segmentation`, `core`, `bindings`, `deps`, `release`.

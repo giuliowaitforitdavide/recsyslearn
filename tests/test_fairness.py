@@ -1,5 +1,5 @@
 """Group fairness in the probabilistic framework of Amigó et al. (2023): the benefit
-(exposure or effectiveness) is normalised over all the recommended pairs; inequity is
+(exposure or effectiveness) is normalized over all the recommended pairs; inequity is
 a KL divergence (Eq. 1), dependence a mutual information (Eq. 2)."""
 
 from __future__ import annotations
@@ -103,13 +103,13 @@ class TestEntropy:
     def test_single_group_has_no_entropy(self):
         assert entropy(RECOMMENDATIONS, ITEM_GROUPS, k=1) == 0.0
 
-    def test_normalised_entropy_divides_by_log2_of_the_number_of_groups(self):
+    def test_normalized_entropy_divides_by_log2_of_the_number_of_groups(self):
         groups = pd.concat([ITEM_GROUPS, frame([("i5", "G3"), ("i6", "G4")], ["item", "group"])])
         raw = entropy(RECOMMENDATIONS, groups)
         assert raw == pytest.approx(0.959913, abs=1e-6)
         assert entropy(RECOMMENDATIONS, groups, normalize=True) == pytest.approx(raw / 2)
 
-    def test_normalised_entropy_of_a_single_group_is_undefined(self):
+    def test_normalized_entropy_of_a_single_group_is_undefined(self):
         groups = ITEM_GROUPS.assign(group="all")
         with pytest.raises(InvalidInputError, match="two groups"):
             entropy(RECOMMENDATIONS, groups, normalize=True)
@@ -347,7 +347,7 @@ class TestReviewRegressions:
         with pytest.raises(InvalidInputError, match=r"target.*numeric"):
             kl_divergence(RECOMMENDATIONS, ITEM_GROUPS, {"G1": "x", "G2": 1.0})
 
-    def test_normalised_entropy_never_exceeds_one(self):
+    def test_normalized_entropy_never_exceeds_one(self):
         # Eleven groups with the same exposure: H = log2(11), so the ratio is exactly 1.
         recommendations = frame(
             [("u", item, item) for item in range(1, 12)], ["user", "item", "rank"]

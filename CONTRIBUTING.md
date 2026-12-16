@@ -163,6 +163,7 @@ recsyslearn only contains metrics that can be traced back to a published definit
 Improvements to the documentation are always welcome. The user documentation lives in the [docs](./docs) folder and in the docstrings of [python/recsyslearn](./python/recsyslearn); it is written in [reStructuredText](https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html), built with [Sphinx](https://www.sphinx-doc.org/en/master/) and published on [Read the Docs](https://recsyslearn.readthedocs.io).
 To build it locally, run the last command of the [testing guide](./docs/development/testing.md#commands).
 Then open `docs/_build/html/index.html` in your browser. The code of the quickstart is executed by the test-suite, so keep it runnable.
+Follow the [writing guide](./docs/development/writing.md) for the language, the notation and the references.
 
 ## Development Guidelines
 
@@ -175,7 +176,7 @@ The rules of the project are written once, for people and for coding agents alik
 | [Testing](./docs/development/testing.md) | Test-driven development, where expected values come from, the layers of tests, the commands. |
 | [Security](./docs/development/security.md) | Secure coding rules, dependencies, CI and secrets. |
 
-[AGENTS.md](./AGENTS.md) is the entry point for coding agents (Claude Code, GitHub Copilot and others) and summarises the rules that are never optional. It also defines how reviews are done (severity scale, one action item per finding) and points to the [self-review skill](./.agents/skills/review/SKILL.md), which any contributor can run with their own agent before opening a pull request.
+[AGENTS.md](./AGENTS.md) is the entry point for coding agents (Claude Code, GitHub Copilot and others) and summarizes the rules that are never optional. It also defines how reviews are done (severity scale, one action item per finding) and points to the [self-review skill](./.agents/skills/review/SKILL.md), which any contributor can run with their own agent before opening a pull request.
 
 ## Attribution
 This guide is based on the **contributing-gen**. [Make your own](https://github.com/bttger/contributing-gen)!

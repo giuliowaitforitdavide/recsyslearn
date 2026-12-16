@@ -71,4 +71,4 @@ for gain in ("linear", "exponential"):
 # `accuracy.map` is called through its module, not to hide the built-in map.
 for normalization in ("truncated", "relevant"):
     value = accuracy.map(top_k, rated, k=1, normalization=normalization)
-    print(f"MAP@1, {normalization:<9} normalisation: {value:.4f}")
+    print(f"MAP@1, {normalization:<9} normalization: {value:.4f}")

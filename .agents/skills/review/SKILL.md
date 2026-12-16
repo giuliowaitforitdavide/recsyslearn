@@ -3,9 +3,10 @@ name: review
 description: >-
   Self-review of a recsyslearn change before opening a pull request. Checks the diff of
   the current branch against the project guidelines (workflow, architecture, testing,
-  security, performance) and for bugs, with checks specific to the Rust core, the PyO3
-  bindings and the pandas layer; validates every finding and returns only the confirmed
-  ones, ordered by severity, each with one action item. Use when a contributor asks to
+  security, performance, writing) and for bugs, with checks specific to the Rust core,
+  the PyO3 bindings and the pandas layer, and checks of the documentation (rendering,
+  language, claims about papers against their sources); validates every finding and
+  returns only the confirmed ones, ordered by severity, each with one action item. Use when a contributor asks to
   review, self-review or check their changes, their branch or their pull request before
   submitting it. A pull request gets at most three published rounds: the whole diff first,
   then only the answers to the findings of the round before; after the third a human
@@ -104,7 +105,7 @@ Do not start the phases, and do not report findings "just this once".
   Sand and Dust findings are not chased: their actions do not belong to the pull request.
 - **Then review the answers** with the phases below, like any change: a fix can break
   what it touches, miss a case of the same defect, lack the test that would have failed
-  without it, or leave a guide or a docstring describing the old behaviour.
+  without it, or leave a guide or a docstring describing the old behavior.
 - **Nothing else is reopened.** A problem that the diff of this round did not introduce
   is out of scope, even if round 1 missed it: it existed before this change. Mention it
   at most once, outside the findings, as something for the human reviewer.
@@ -137,7 +138,7 @@ Do not start the phases, and do not report findings "just this once".
    under "Not checked". If
    neither the commits nor an issue say what the change is *meant* to do, and the diff
    does not make it obvious, that is a finding of its own: a `question` whose action is
-   for the contributor to state the intended behaviour.
+   for the contributor to state the intended behavior.
 5. Select the reviewers:
 
    | Reviewer | Run it when |
@@ -147,10 +148,10 @@ Do not start the phases, and do not report findings "just this once".
    | Testing | Rust core, bindings, Python API or tests changed. |
    | Security | Rust core, bindings, Python API, automation or packaging changed, or a test downloads data. |
    | Performance | Rust core, bindings or Python API changed. |
+   | Documentation | Any prose changed: documentation, docstrings, documentation comments, or a comment of a test that quotes a paper. |
    | Bugs | Any code changed (including tests and workflows). |
 
-   A documentation-only change runs Workflow and, for accuracy of what the documentation
-   claims, Bugs.
+   A documentation-only change runs Workflow and Documentation.
 6. Note what was classified and which reviewers run. If you report progress while
    working, tell the contributor now; either way these lines open the final answer.
 
@@ -172,13 +173,13 @@ reviewer reports nothing rather than something it cannot back up.
 - One logical change; no unrelated edits riding along.
 - Lock files changed together with their manifest, and only then; nothing generated is
   committed.
-- A change of public behaviour updates the docstring, `docs/`, `docs/methodology.rst`,
+- A change of public behavior updates the docstring, `docs/`, `docs/methodology.rst`,
   `README.rst` and `python/recsyslearn/_core.pyi` where they apply.
 
 ### Architecture — `docs/development/architecture.md`
 
 - Code is in the right layer: formulas in the core, no logic in the bindings; validation,
-  encoding and labelling in the Python package.
+  encoding and labeling in the Python package.
 - The invariants of each layer hold (no `unsafe`, no panic on user input, deterministic,
   no I/O in the core; inputs never modified, no per-row Python work, only the documented
   exceptions in the Python package).
@@ -193,7 +194,7 @@ reviewer reports nothing rather than something it cannot back up.
   merely unnecessary in your taste.
 - **Correctness against the source**, when the change touches metric code: open the cited
   paper's definition (equation number in the docstring) and compare it term by term with
-  the implementation: summation ranges, normalisation, base of logarithms, the direction
+  the implementation: summation ranges, normalization, base of logarithms, the direction
   of asymmetric quantities, what is averaged over what. If the paper cannot be opened,
   compare with the formula in the docstring and in `docs/methodology.rst`, and put the
   paper under "Not checked". Check that every case the source
@@ -203,7 +204,7 @@ reviewer reports nothing rather than something it cannot back up.
 
 ### Testing — `docs/development/testing.md`
 
-- Behaviour that changed has a test that would fail without the change; a bug fix has a
+- Behavior that changed has a test that would fail without the change; a bug fix has a
   regression test.
 - Expected values are derived in the test from the formula or quoted from a paper, not
   pasted from the implementation's output. A long literal with no derivation next to it
@@ -223,7 +224,8 @@ reviewer reports nothing rather than something it cannot back up.
   rule 5: report it as a Boulder. Do not
   take "no public data" on trust when the cited paper links a repository: open it.
 - Integration tests download from a pinned commit, hard-code printed values with their
-  table, and tune nothing.
+  table, and tune nothing. Each printed value is checked against the table of the paper
+  itself, not only against a file of the authors' repository.
 
 ### Security — `docs/development/security.md`
 
@@ -250,6 +252,38 @@ reviewer reports nothing rather than something it cannot back up.
 - When the change is in a hot path and the environment is built, run
   `uv run python benchmarks/benchmark.py` on the base (in a separate worktree) and on the
   change; otherwise put it under "Not checked". Report a regression only with numbers.
+
+### Documentation — `docs/development/writing.md`
+
+Runs on every changed sentence, whatever the area of the change. Three checks:
+
+- **Rendering.** Build the documentation
+  (`uv run sphinx-build -W --keep-going -b html docs docs/_build/html`; it needs the
+  `docs` group, installed by `uv sync`). A failure is a finding located at the line the
+  warning names. Then open the HTML of every page whose source changed (for a docstring,
+  the page of `docs/api_ref` that documents it) and look for what no warning catches:
+  a link that should not be one (`href="mailto:`), a role, a reference or markup shown
+  as text, math shown as LaTeX, a table or a list broken into paragraphs, a symbol that
+  differs from the source. Report each defect at the line of the source file that
+  produces it, never at the HTML. Markdown files (`*.md`) are not built: read them as
+  GitHub renders them. If the documentation cannot be built, put the rendering under
+  "Not checked".
+- **Language.** Read every changed sentence for spelling, grammar and punctuation, and
+  for a spelling, a name of a metric or a notation that differs from `writing.md` ›
+  Language and › Names and notation, or from the rest of the documentation. A sentence a
+  reader could misunderstand is a finding; a different but correct wording is not.
+- **Academic accuracy.** For every changed sentence that states a fact about the
+  literature, open the source and confirm it: the bibliographic data of the reference
+  (authors, title, venue, year, DOI or URL, and that the link opens that work); the
+  section, equation, table or figure cited; the claim itself, including what a paper or
+  a library is said to compute or show; every number attributed to a paper, against the
+  table that prints it. This applies to a comment of a test that quotes a printed value
+  as much as to `docs/methodology.rst`. A paper, a repository or a page that cannot be
+  opened goes under "Not checked", with the sentence it concerns; it is never assumed
+  correct. The **Correctness against the source** check of the Architecture reviewer
+  compares formulas; this one compares the text.
+
+The levels of these findings are in `writing.md` › Review.
 
 ### Bugs
 
@@ -289,7 +323,7 @@ contradicts the code. Apply the language checks below to every changed line they
 #### Python (`python/`, `tests/`)
 
 - **Mutation of inputs.** Assigning a column, `inplace=True`, `sort_values` / `fillna`
-  reassigned onto an argument's column, or a view written through. Behaviour differs
+  reassigned onto an argument's column, or a view written through. Behavior differs
   between pandas with and without copy-on-write: both are supported.
 - **Index alignment.** pandas aligns on the index, not on position: assigning a Series or
   combining two frames whose indexes differ silently produces NaN or misplaced values.
@@ -326,6 +360,9 @@ change merged would. A finding is confirmed only if the refutation fails.
   step from the code is not confirmed.
 - For a claimed deviation from a paper, write both expressions down and evaluate them on a
   small example. They must give different numbers.
+- For a claimed rendering defect, show the HTML the build produced for it. For a claimed
+  wrong statement about a paper, quote the passage of the source (section, table) that
+  contradicts it.
 - Check whether the problem was already there before the change (`git blame`, the base
   version of the file). If it was, it is out of scope.
 
@@ -351,7 +388,8 @@ For each confirmed finding:
    cases: an undocumented exception type where a documented error was due is a broken
    invariant (Boulder), not a wrong result; a result that varies only in its last digits
    between runs is a broken invariant (Boulder) unless the variation changes what a user
-   would read.
+   would read. Findings of the Documentation reviewer take the level given in
+   `docs/development/writing.md` › Review.
 2. Pair it with **exactly one** action item, in the format of `AGENTS.md` › Review ›
    Findings and action items. One action is one step the author takes in one go, even if
    it touches several lines or a function and its test ("restore the check and its
@@ -406,7 +444,7 @@ With `gh`, that is one call to `POST /repos/{owner}/{repo}/pulls/{number}/review
   re-deriving their output; a *failing* command is reported once, as a single finding.
 - Style preferences that no guide states, naming taste, "could be more idiomatic".
 - Speculation: "might be slow", "could fail" without the input that makes it so.
-- Missing tests for behaviour the change did not touch.
+- Missing tests for behavior the change did not touch.
 - Praise, summaries of the diff, and restatements of what the code does.
 - Anything about how the change was written (by hand or with an agent).
 
@@ -415,7 +453,7 @@ With `gh`, that is one call to `POST /repos/{owner}/{repo}/pulls/{number}/review
 ````text
 Agent review 1 of 3 at 3f2a91c
 Reviewed fix/novelty-unseen-items against origin/main: 4 files (core, Python API, tests).
-Reviewers: Workflow, Architecture, Testing, Security, Performance, Bugs.
+Reviewers: Workflow, Architecture, Testing, Security, Performance, Documentation, Bugs.
 Not checked: pull request title and description (no pull request yet).
 
 issue (mountain): novelty returns a negative value for an item with more users than the
@@ -440,6 +478,14 @@ Action: reword the commit as "fix(beyond-accuracy): reject degrees larger than t
 population".
 Done when: git log origin/main..HEAD --format=%s shows only Conventional Commits subjects.
 
+issue (boulder): "MAP@20" is rendered as a link to the address mailto:MAP@20, because
+docutils reads x@y as an email address, and the build fails on it
+(docs/development/writing.md › reStructuredText).
+docs/methodology.rst:356
+Action: write the cutoff as "MAP\@20".
+Done when: uv run sphinx-build -W -b html docs docs/_build/html succeeds and the page has
+no mailto link.
+
 suggestion (pebble): the unseen-item rule is documented in the docstring but not listed
 under "Choices" in docs/methodology.rst (CONTRIBUTING.md › Adding or changing a metric
 or a segmentation, step 6).
@@ -448,7 +494,7 @@ Action: open a follow-up issue to add the rule to the "Choices" paragraph of the
 section.
 Done when: the issue exists and is linked in the pull request.
 
-1 mountain, 2 boulder, 1 pebble.
+1 mountain, 3 boulder, 1 pebble.
 ````
 
 ---

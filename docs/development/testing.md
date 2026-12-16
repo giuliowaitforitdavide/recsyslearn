@@ -11,14 +11,14 @@ Test-driven development, with one extra step in front:
 0. **Source.** Read the definition in the paper (see
    [CONTRIBUTING.md](../../CONTRIBUTING.md#adding-or-changing-a-metric-or-a-segmentation))
    and decide every case the paper leaves open.
-1. **Red.** Write a test that states the expected behaviour and run it: it must fail, and
+1. **Red.** Write a test that states the expected behavior and run it: it must fail, and
    fail for the right reason (the function is missing or returns the wrong value, not a
    typo in the test).
 2. **Green.** Write the simplest implementation that makes it pass.
-3. **Refactor.** Clean up with the tests green. Then go back to 1 for the next behaviour.
+3. **Refactor.** Clean up with the tests green. Then go back to 1 for the next behavior.
 
 The same cycle applies to bug fixes: first a test that reproduces the bug and fails, then
-the fix. A pull request that changes behaviour without a test that would have failed
+the fix. A pull request that changes behavior without a test that would have failed
 before it is not complete.
 
 ## Where expected values come from
@@ -38,7 +38,7 @@ before it is not complete.
 | API unit tests | `tests/test_<module>.py` | Hand-worked examples through the public API; input validation and error messages; options (`k`, `per_user`, ...). |
 | Reference oracle | `tests/reference.py`, used by the `test_agrees_with_the_reference_implementation` tests | A naive, loop-based transcription of each formula agrees with the library on the random data of `tests/conftest.py`. It must not share code with the library. |
 | Input handling | `tests/test_inputs.py` | Results do not depend on identifier dtype, index, or the scale of `rank` and `score`. |
-| Documentation | `tests/test_docs.py` | The code of the quickstart, of the README and of every script in `examples/` runs as written. |
+| Documentation | `tests/test_docs.py`, `tests/test_docs_rendering.py` | The code of the quickstart, of the README and of every script in `examples/` runs as written; the build fails on reStructuredText that renders wrong without a warning of its own (`docs/_ext/rendering_checks.py`, see [writing.md](writing.md#restructuredtext)). |
 | Integration | `tests/integration/` | Numbers printed in papers are reproduced from the papers' public data. |
 
 Every public function needs the first three layers. The exception is a function that

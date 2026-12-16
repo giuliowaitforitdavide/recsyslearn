@@ -10,7 +10,7 @@ see [SECURITY.md](../../SECURITY.md); this guide is about how to write code.
   environment variables or subprocesses, and never log. Data come in as arguments and go
   out as return values.
 - **No dynamic code.** No `eval`, `exec`, `pickle`, `marshal` or dynamic imports, and no
-  deserialisation of anything but the arrays handed over by pandas / NumPy.
+  deserialization of anything but the arrays handed over by pandas / NumPy.
 - **No `unsafe` Rust.** It is forbidden by the workspace lints; do not add `#[allow]` for
   it. Memory safety of the extension rests on safe Rust plus PyO3 and rust-numpy.
 - **Treat every input as untrusted.** Tables can be malformed, huge, or adversarial. The
@@ -25,7 +25,7 @@ see [SECURITY.md](../../SECURITY.md); this guide is about how to write code.
 
 - Keep them few. The package depends on numpy and pandas at runtime; the core on rayon
   and thiserror. A new dependency needs a reason in the pull request: what it replaces,
-  who maintains it, its licence.
+  who maintains it, its license.
 - Both lock files are committed, and CI and the release build with `--locked`, so what is
   tested and published never contains a version that was not reviewed. Two steps resolve
   outside the lock on purpose, and only to run the tests: the "minimum dependencies" job,
@@ -58,7 +58,7 @@ see [SECURITY.md](../../SECURITY.md); this guide is about how to write code.
 - Never commit credentials, tokens, private keys or `.env` files, and never paste them
   in issues, pull requests or logs. If one leaks, revoke it first, then clean up.
 - Examples, tests and documentation use synthetic or public data only. Do not add real
-  user data, even anonymised.
+  user data, even anonymized.
 
 ## Third-party data in tests
 
@@ -67,7 +67,7 @@ The integration tests download public files published with papers.
 - Download only over HTTPS, from a URL that is fixed in the test and pinned to a commit.
 - Treat the files as data: parse them (CSV, text), never execute or import them, never
   unpickle them.
-- Do not commit them (`.integration-data/` is ignored) and respect the licence of the
+- Do not commit them (`.integration-data/` is ignored) and respect the license of the
   repository they come from.
 
 ## For coding agents

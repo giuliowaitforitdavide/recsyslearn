@@ -225,7 +225,7 @@ mod _core {
         Ok(scores.into_pyarray(py))
     }
 
-    /// Marginals over user blocks and item blocks of the normalised benefit, and
+    /// Marginals over user blocks and item blocks of the normalized benefit, and
     /// their mutual information in bits.
     ///
     /// A side without group codes is a single block, or one block per individual

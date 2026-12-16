@@ -160,7 +160,8 @@ jobs:
                   sed -n 's/^dependencies = \[\(.*\)\]/\1/p' pyproject.toml | tr -d '" ' | tr ',' '\n' | sed 's/>=/==/' > minimum.txt
                   cat minimum.txt
                   uv venv
-                  uv pip install . --constraint minimum.txt "pytest>=8"
+                  # The docs group brings Sphinx, which tests/test_docs_rendering.py builds with.
+                  uv pip install . --group docs --constraint minimum.txt "pytest>=8"
             - name: Test
               run: uv run --no-sync pytest
 

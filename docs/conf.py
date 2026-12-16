@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Document the sources directly: the native module is mocked, so building the
 # documentation needs neither a Rust toolchain nor an installed package.
 sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(ROOT / "docs" / "_ext"))
 autodoc_mock_imports = ["recsyslearn._core"]
 
 project = "Recsyslearn"
@@ -24,7 +25,11 @@ extensions = [
     "sphinx.ext.intersphinx",
     "sphinx.ext.mathjax",
     "sphinx.ext.napoleon",
+    # Fails the build on reStructuredText that renders wrong without a warning.
+    "rendering_checks",
 ]
+# Warn about every cross-reference that does not resolve, instead of showing it as text.
+nitpicky = True
 
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"

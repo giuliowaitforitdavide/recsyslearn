@@ -423,7 +423,7 @@ class TestMeanAveragePrecision:
         assert value == pytest.approx((user1 + user2) / 2)
         assert value == pytest.approx(19 / 36)
 
-    def test_the_normalisations_differ_at_a_cutoff(self):
+    def test_the_normalizations_differ_at_a_cutoff(self):
         # u1 at k = 2: one hit, at position 1, out of 3 relevant items.
         truncated = mean_average_precision(self.recommendations, self.truth, k=2, per_user=True)
         assert truncated["u1"] == pytest.approx(1 / min(2, 3))
@@ -433,7 +433,7 @@ class TestMeanAveragePrecision:
         assert relevant["u1"] == pytest.approx(1 / 3)
         assert truncated["u2"] == relevant["u2"] == pytest.approx(1 / 2)
 
-    def test_default_normalisation_is_truncated(self):
+    def test_default_normalization_is_truncated(self):
         default = mean_average_precision(self.recommendations, self.truth, k=2)
         truncated = mean_average_precision(
             self.recommendations, self.truth, k=2, normalization="truncated"
@@ -455,7 +455,7 @@ class TestMeanAveragePrecision:
             ((1 + 2 / 3) / 3 + 1 / 2 + 0) / 3
         )
 
-    def test_graded_relevance_is_binarised(self):
+    def test_graded_relevance_is_binarized(self):
         rated = self.truth.assign(rating=[5.0, 0.5, 3.0, 2.0, 0.0])
         assert mean_average_precision(self.recommendations, rated) == pytest.approx(19 / 36)
 
@@ -496,7 +496,7 @@ class TestMeanAveragePrecisionErrors:
         with pytest.raises(InvalidInputError, match="k must be a positive integer"):
             mean_average_precision(RECOMMENDATIONS, self.truth, k=k)
 
-    def test_unknown_normalisation(self):
+    def test_unknown_normalization(self):
         with pytest.raises(InvalidInputError, match="normalization must be 'truncated'"):
             mean_average_precision(RECOMMENDATIONS, self.truth, normalization="k")
 

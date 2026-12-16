@@ -13,10 +13,10 @@ Closes #
 
 <!-- Tick one; it must match the type in the title. -->
 
-- [ ] `feat`: new behaviour for users
+- [ ] `feat`: new behavior for users
 - [ ] `fix`: bug fix
 - [ ] `perf`: faster or lighter, same results
-- [ ] `refactor`: no change in behaviour
+- [ ] `refactor`: no change in behavior
 - [ ] `docs`: documentation only
 - [ ] `test`: tests only
 - [ ] `build` / `ci` / `chore`: packaging, dependencies, automation
