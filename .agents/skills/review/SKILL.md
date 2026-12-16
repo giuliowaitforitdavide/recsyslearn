@@ -202,7 +202,8 @@ reviewer reports nothing rather than something it cannot back up.
   source leaves open requires: in the docstring, in the "Choices" list of
   `docs/methodology.rst` with what the source says, the choice and why, and in a test
   named after it. A choice missing from one of the three places, or without its source or
-  its reason, is a Boulder. Check also that no variant was invented. A formula that differs from its citation is the most serious
+  its reason, is a Boulder. Check also that no variant was invented. A formula that
+  differs from its citation is the most serious
   finding this review can produce.
 
 ### Testing — `docs/development/testing.md`

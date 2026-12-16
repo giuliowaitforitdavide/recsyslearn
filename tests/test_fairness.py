@@ -100,6 +100,13 @@ class TestEntropy:
         assert entropy(RECOMMENDATIONS, ITEM_GROUPS, exposure="flat") == pytest.approx(1.0)
         assert entropy(RECOMMENDATIONS, USER_GROUPS) == pytest.approx(1.0)
 
+    def test_logarithms_are_in_base_two(self):
+        # Four groups with the same benefit: H = log(4), which is 2 only in base 2
+        # (1.386 in base e, 0.602 in base 10).
+        recommendations = frame([("u", f"i{n}", n) for n in range(1, 5)], ["user", "item", "rank"])
+        groups = frame([(f"i{n}", f"G{n}") for n in range(1, 5)], ["item", "group"])
+        assert entropy(recommendations, groups, exposure="flat") == pytest.approx(2.0)
+
     def test_single_group_has_no_entropy(self):
         assert entropy(RECOMMENDATIONS, ITEM_GROUPS, k=1) == 0.0
 
