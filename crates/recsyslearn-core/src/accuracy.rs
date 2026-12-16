@@ -234,8 +234,7 @@ pub fn average_precision(
                 }
                 before += hits;
             }
-            // A sum of no terms is -0.0 in Rust: see `ndcg`.
-            sum / denominator as f64 + 0.0
+            sum / denominator as f64
         })
         .collect();
     Ok(scores)
