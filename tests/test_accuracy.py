@@ -858,8 +858,16 @@ class TestRecall:
         truth = frame([("u", "a")], ["user", "item"])
         assert recall(scored, truth, k=1) == pytest.approx((1 + 0) / 2)
         assert recall(scored, truth, k=2) == pytest.approx(1)
-        assert recall(scored, truth, k=4) == pytest.approx(1)
         assert recall(scored, truth) == pytest.approx(1)
+
+    @pytest.mark.parametrize("normalization", ["relevant", "truncated"])
+    def test_tied_scores_in_a_list_shorter_than_k(self, normalization):
+        # Choice 7 of #119: a, b, c tied, a and z relevant, k = 4 beyond the list of 3:
+        # the tie lies within the cutoff, so a is always found and z never is.
+        scored = frame([("u", item, 1.0) for item in "abc"], ["user", "item", "score"])
+        truth = frame([("u", "a"), ("u", "z")], ["user", "item"])
+        value = recall(scored, truth, k=4, normalization=normalization)
+        assert value == pytest.approx(1 / min(4, 2))
 
     def test_a_perfect_list_scores_one_only_when_truncated(self):
         # Liang et al. (2018, Section 4.2): min(k, |Rel_u|) lets a perfect list reach 1.

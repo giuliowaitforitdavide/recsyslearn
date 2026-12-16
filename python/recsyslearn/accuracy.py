@@ -312,7 +312,10 @@ def precision(
     When items of a user have the same ``score``, their order is unknown. The result is
     then the mean of P\@k over all the orders of the tied items, as in McSherry &
     Najork (2008, Section 2.1): the tie that the cutoff falls in contributes the
-    expected number of its relevant items within the cutoff.
+    expected number of its relevant items within the cutoff. Their formula assumes that
+    the cutoff falls inside the list; in a list shorter than ``k`` every tie lies within
+    the cutoff and contributes all its relevant items, as the missing positions above
+    are treated.
 
     Raises
     ------
@@ -414,7 +417,9 @@ def recall(
     When items of a user have the same ``score``, their order is unknown. The result is
     then the mean of R\@k over all the orders of the tied items, as in McSherry &
     Najork (2008, Section 2.2): the tie that the cutoff falls in contributes the
-    expected number of its relevant items within the cutoff.
+    expected number of its relevant items within the cutoff. Their formula assumes that
+    the cutoff falls inside the list; in a list shorter than ``k`` every tie lies within
+    the cutoff, as for :func:`precision`.
 
     Raises
     ------
