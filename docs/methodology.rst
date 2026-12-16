@@ -14,7 +14,10 @@ traced to a published definition:
    numbers from those data (see `Validation against published results`_).
 
 This page lists, for each function, the definition, its source, and the choices that
-had to be made where the sources are silent.
+had to be made where the sources are silent. Each choice is one item of the "Choices"
+list of its function: what the source says about the case (*Source*), what recsyslearn
+does (*Choice*) and the reason (*Why*). The docstring of the function states the same
+choices, and a test named after each one fixes it.
 
 Notation: :math:`U` and :math:`I` are the users and the items, :math:`L_u` is the
 recommendation list of user :math:`u` cut at :math:`k`, and :math:`pos_u(i)` the
@@ -43,15 +46,33 @@ Accuracy
 * Implicit feedback: :math:`\mathrm{IDCG@}k(u) = \sum_{p=1}^{\min(k, |Rel_u|)} 1 / \log_2(p + 1)`,
   Eq. 8 of [Krichene2020]_.
 
-Choices: users without relevant items are left out of the mean, since the metric is
-0/0 for them (the convention of ``trec_eval``); users with relevant items but no
-recommendations score 0; positions missing from a list shorter than :math:`k` add no
-gain; the ideal ranking holds all the relevant items of the user, also when they are
-more than the list is long; a pair listed in the ground truth with a relevance of 0 is
-not relevant, and a negative relevance is refused, because a negative gain has no
-ideal ranking; a relevance whose exponential gain is not a finite number
-(:math:`r \geq 1024`) is refused, and so are gains so large that their sum is not one
-(the score would be :math:`\infty / \infty`).
+Choices:
+
+* **Users without relevant items.** *Source:* nDCG\@k is 0/0 for them, and the
+  definitions above do not say how to average over them. *Choice:* they are left out of
+  the mean; if no user has a relevant item, the input is refused. *Why:* an undefined
+  score cannot be averaged; it is the convention of ``trec_eval``.
+* **Users with relevant items but no recommendations.** *Source:* not discussed.
+  *Choice:* they score 0. *Why:* their DCG is an empty sum and their ideal DCG is
+  positive, so the formula gives 0; leaving them out would reward a recommender for
+  serving nobody.
+* **Lists shorter than** :math:`k`. *Source:* the sum runs over the first :math:`k`
+  positions, and the definitions assume that the list has them. *Choice:* the missing
+  positions add no gain, and the ideal DCG does not change. *Why:* a missing position
+  holds no item; padding the list, or cutting the ideal ranking at :math:`|L_u|`, would
+  let a recommender raise its score by returning fewer items.
+* **The ideal ranking.** *Source:* [Jarvelin2002]_ build it from the recall base of the
+  query. *Choice:* it holds all the relevant items of the user, also when they are more
+  than the list is long. *Why:* it is the recall base of [Jarvelin2002]_; relevant items
+  that are never recommended must lower the score.
+* **Relevance 0 and negative relevance.** *Source:* the gains :math:`r` and
+  :math:`2^r - 1` are defined for :math:`r \geq 0`. *Choice:* a pair listed with a
+  relevance of 0 is not relevant; a negative relevance is refused. *Why:* both gains are
+  0 at :math:`r = 0`; a negative gain has no ideal ranking.
+* **Gains that are not finite.** *Source:* not discussed. *Choice:* a relevance whose
+  exponential gain is not a finite number (:math:`r \geq 1024`) is refused, and so are
+  gains so large that their sum is not one. *Why:* the score would be
+  :math:`\infty / \infty`.
 
 :func:`recsyslearn.accuracy.map`
 
@@ -76,15 +97,31 @@ at least one relevant item.
   is not offered: it penalizes users with fewer than :math:`k` relevant items, and no
   paper defines it as the average precision. Without a cutoff the two options coincide.
 
-Choices: relevance is binary, as in [McSherry2008]_ (:math:`rel(v) \in \{0, 1\}`): a
-pair whose ``rating`` is positive is relevant, a rating of 0 is not, and a negative or
-non-finite rating is refused, as for nDCG; :math:`|Rel_u|` counts the relevant items of
-the ground truth, recommended or not (the result vector of [McSherry2008]_ holds every
-judged document, the lists here only the recommended ones), so relevant items that are
-never recommended lower the score, as in [Tamm2021]_; users without relevant items are
-left out of the mean, since the metric is 0/0 for them; users with relevant items but no
-recommendations score 0; positions missing from a list shorter than :math:`k` add
-nothing and do not change the denominator.
+Choices:
+
+* **Graded relevance.** *Source:* [McSherry2008]_ define the average precision for
+  binary relevance, :math:`rel(v) \in \{0, 1\}`. *Choice:* a pair whose ``rating`` is
+  positive is relevant, a rating of 0 is not, and a negative or non-finite rating is
+  refused. *Why:* it keeps the definition of the source; the refusals are those of nDCG.
+* **The relevant items in the denominator.** *Source:* the result vector of
+  [McSherry2008]_ holds every judged document; the lists here hold only the recommended
+  ones. *Choice:* :math:`|Rel_u|` counts every relevant item of the ground truth,
+  recommended or not. *Why:* otherwise a list that contains all of its own relevant items
+  would score 1 whatever it misses; relevant items that are never recommended lower the
+  score, as in [Tamm2021]_.
+* **Users without relevant items.** *Source:* AP\@k is 0/0 for them. *Choice:* they are
+  left out of the mean; if no user has a relevant item, the input is refused. *Why:* an
+  undefined score cannot be averaged; the rule is the same as for nDCG, so the two metrics
+  are averaged over the same users.
+* **Users with relevant items but no recommendations.** *Source:* not discussed.
+  *Choice:* they score 0. *Why:* none of their relevant items is retrieved; the rule is
+  the same as for nDCG.
+* **Lists shorter than** :math:`k`. *Source:* [McSherry2008]_ assume that the list has
+  :math:`k` positions. *Choice:* the missing positions add nothing, and the denominator
+  does not change: with ``"truncated"`` it stays :math:`\min(k, |Rel_u|)`, not
+  :math:`\min(|L_u|, |Rel_u|)`. *Why:* the denominator measures what the user could have
+  received at :math:`k`, not what the recommender returned; a shorter list must not raise
+  the score.
 
 Order of the lists and tied scores
 ----------------------------------
@@ -143,16 +180,28 @@ counting as zero those after the cutoff. Without ties it is the usual sum.
   which items with the same score straddle the cutoff are refused; ties that the cutoff
   does not split do not change the set of recommended items.
 
-Choices: every order of a tie is equally likely, independently for each user; the
-probability of a group in the fairness metrics is the ratio of the expected benefits,
-not the expectation of the ratio (the two coincide for the exposure, whose total does
-not depend on the order); entropy, divergence and mutual information are computed on
-that distribution of expected benefits, as a measure of the expected exposure in the
-sense of [Diaz2020]_, and are not the mean of the metric over the orders (two tied
-items of two groups with a cutoff of 1 give an entropy of 1 bit, every single order
-gives 0); ``rank`` is used when both columns are given, and the ``score`` is then
-neither read nor checked; a missing score is refused, an infinite one is ordered like
-any other.
+Choices:
+
+* **Probability of an order.** *Source:* [McSherry2008]_ average over all the orders of
+  the tied items. *Choice:* every order of a tie is equally likely, independently for each
+  user. *Why:* the input carries no information that favors one order.
+* **Groups in the fairness metrics.** *Source:* [Diaz2020]_ (Eq. 4) define the expected
+  exposure of an item. *Choice:* the probability of a group is the
+  ratio of the expected benefits, not the expectation of the ratio. *Why:* it is the
+  distribution of the expected exposure; the two coincide for the exposure, whose total
+  does not depend on the order.
+* **Entropy, divergence and mutual information.** *Source:* no source treats ties for
+  them. *Choice:* they are computed on that distribution of expected benefits, and are
+  not the mean of the metric over the orders (two tied items of two groups with a cutoff
+  of 1 give an entropy of 1 bit, every single order gives 0). *Why:* they then measure
+  the expected exposure in the sense of [Diaz2020]_.
+* **Both** ``rank`` **and** ``score``. *Source:* not applicable. *Choice:* ``rank`` is
+  used, and the ``score`` is then neither read nor checked. *Why:* a rank is an explicit
+  position and leaves nothing to decide; a column that is not read is not checked, like
+  any other.
+* **Missing and infinite scores.** *Source:* not applicable. *Choice:* a missing score is
+  refused; an infinite one is ordered like any other. *Why:* a missing score has no place
+  in the order; an infinite one has.
 
 Beyond accuracy
 ---------------
@@ -165,10 +214,16 @@ Beyond accuracy
 
 Catalog coverage of [Ge2010]_: :math:`I` is the set of all the available items.
 
-Choices: the catalog is passed explicitly, because the items that could be recommended
-cannot be deduced from the recommendations; an identifier repeated in it counts once;
-a recommended item that is not in the catalog is refused, so that the result never
-exceeds 1.
+Choices:
+
+* **The catalog.** *Source:* [Ge2010]_ define :math:`I` as the set of all the available
+  items. *Choice:* the catalog is passed explicitly. *Why:* the items that could be
+  recommended cannot be deduced from the recommendations.
+* **Repeated identifiers in the catalog.** *Source:* :math:`I` is a set. *Choice:* an
+  identifier repeated in the catalog counts once. *Why:* it is one item.
+* **Recommended items outside the catalog.** *Source:* not discussed. *Choice:* they are
+  refused. *Why:* the result could otherwise exceed 1, and such an item is a sign of a
+  catalog that does not match the recommendations.
 
 :func:`recsyslearn.beyond_accuracy.novelty`
 
@@ -181,13 +236,28 @@ the users who interacted with item :math:`i`; the same formula is Eq. 12 of
 [Schedl2018]_, with popularity defined as the fraction of users who rated the item, and
 it is the "inverse user frequency" of [Vargas2011]_.
 
-Choices: the self-information of an item nobody interacted with diverges and no source
-says how to treat it; it is set to :math:`\log_2 |U|`, the value of an item with one
-user. (RankSys and Elliot similarly fall back to the largest observed novelty.) The
-mean is over the users who received recommendations. A list shorter than :math:`k` is
-averaged over its own length :math:`|L_u|`: Eq. 12 of [Schedl2018]_ divides by the
-number of recommendations requested, which is the same thing only when every list is
-complete.
+Choices:
+
+* **Items nobody interacted with.** *Source:* their self-information diverges, and no
+  source says how to treat it. *Choice:* it is set to :math:`\log_2 |U|`, the value of an
+  item with one user. *Why:* it is the largest finite value the formula can take, so
+  such an item counts as the most novel; RankSys and Elliot similarly fall back to the
+  largest observed novelty.
+* **The users** :math:`U`. *Source:* [Zhou2010]_ count the users of the system.
+  *Choice:* :math:`U` are the users of the ``interactions`` passed; a recommended user who
+  is not among them does not change :math:`|U|`. *Why:* the popularity is measured on
+  those interactions, typically the training set, and must not depend on who is
+  evaluated.
+* **Repeated interactions.** *Source:* :math:`U_i` is a set of users. *Choice:* a user
+  who interacted with an item several times counts once, and a ``rating`` is ignored.
+  *Why:* it is the definition, the fraction of users who know the item.
+* **Users in the mean.** *Source:* not discussed. *Choice:* the mean is over the users who
+  received recommendations. *Why:* novelty describes the recommended items, and a user
+  without a list has none.
+* **Lists shorter than** :math:`k`. *Source:* Eq. 12 of [Schedl2018]_ divides by the
+  number of recommendations requested. *Choice:* a list is averaged over its own length
+  :math:`|L_u|`. *Why:* it is the mean self-information of the items actually
+  recommended; the two coincide when every list is complete.
 
 Fairness
 --------
@@ -243,11 +313,36 @@ partition into individuals.
 [Shannon1948]_ applied to the same distribution :math:`P`, as described in the appendix
 of [Moscati2023]_. The normalized variant divides by :math:`\log_2 n` as in [Patro2020]_.
 
-Choices: :math:`0 \log 0 = 0`; the divergence is infinite when the target excludes a
-group that receives benefit, and no smoothing is applied; the base of the logarithm,
-which [Amigo2023]_ leaves unspecified, is 2 as in its reference implementation; without
-a target the divergence is measured from parity, :math:`Q(g) = 1/n`; a target must sum
-to 1 within :math:`10^{-6}`, which admits shares rounded to six decimals.
+Choices:
+
+* :math:`0 \log 0`. *Source:* the formulas leave it undefined. *Choice:* it is 0. *Why:*
+  it is the limit of :math:`p \log p` as :math:`p \to 0`, the usual convention of
+  information theory.
+* **Base of the logarithm.** *Source:* [Amigo2023]_ leave it unspecified. *Choice:* 2.
+  *Why:* it is the base of their reference implementation, whose tables are reproduced
+  below, and the results are in bits.
+* **A target that excludes a group with benefit.** *Source:* :math:`D_{KL}` is infinite
+  when :math:`Q(g) = 0 < P(g)`. *Choice:* the divergence is infinite, and no smoothing is
+  applied. *Why:* any smoothing constant would be arbitrary and would change every
+  result; an infinite divergence says what happened.
+* **No target.** *Source:* the divergence needs a target, and the sources fix no
+  default. *Choice:* without
+  a target the divergence is measured from parity, :math:`Q(g) = 1/n`, with :math:`n`
+  the groups of ``groups``. *Why:* parity is the target that needs no other data; with
+  it the divergence equals :math:`\log_2 n - H`.
+* **Groups of the target that are not in** ``groups``. *Source:* not applicable.
+  *Choice:* they are accepted and receive no benefit, :math:`P(g) = 0`; their probability
+  counts in the sum of the target. *Why:* a target computed on a larger population (for
+  example the whole catalog) can be passed as it is, and a group without benefit adds
+  nothing to the divergence.
+* **A target that does not sum to 1.** *Source:* :math:`Q` is a distribution. *Choice:*
+  it must sum to 1 within :math:`10^{-6}`. *Why:* the tolerance admits shares rounded to
+  six decimals.
+* **The number of groups of the normalized entropy.** *Source:* [Patro2020]_ divide by
+  :math:`\log_2 n`. *Choice:* :math:`n` counts every group of ``groups``, also those that
+  receive no benefit; at least two are required. *Why:* the groups are the population
+  whose fairness is measured, and a group that receives nothing is the least fair
+  outcome, not one to drop; :math:`\log_2 1 = 0` cannot divide.
 
 Segmentation
 ------------
@@ -260,9 +355,12 @@ share of interactions reaches the given proportions. Short head = 80% of the rat
 [Abdollahpouri2021]_. Cutting the popularity curve on cumulative volume goes back to
 [Celma2008]_.
 
-Choices: the item on which a threshold is crossed belongs to the more popular group
-(the head is the smallest set of items that *reaches* its share, consistent with the
-examples of [Abdollahpouri2021]_ and with the :math:`N_{50}` of [Celma2008]_).
+Choices:
+
+* **The item that crosses a threshold.** *Source:* the papers give the shares, but do not
+  say to which group the item on the boundary belongs. *Choice:* it belongs to the more popular group: the head is the
+  smallest set of items that *reaches* its share. *Why:* it is consistent with the
+  examples of [Abdollahpouri2021]_ and with the :math:`N_{50}` of [Celma2008]_.
 
 :func:`recsyslearn.segmentation.by_interaction_count`
 
@@ -270,36 +368,62 @@ Items or users are sorted by decreasing number of interactions and cut at the gi
 shares of the population: the 5% most active users of [Li2021]_, the 20% most popular
 items of [Abdollahpouri2019b]_.
 
-Choices: the *cumulative* boundaries are rounded up, so that the first :math:`g` groups
-together hold the top :math:`\lceil (p_1 + \dots + p_g) \cdot n \rceil` entities and
-the first group is never empty. The size of a single group is the difference of two
-boundaries, not :math:`\lceil p_g \cdot n \rceil`: with proportions (0.3, 0.3, 0.4) and
-5 items the boundaries are 2 and 3 and the sizes 2, 1 and 2; with few entities a group
-after the first can be empty.
+Choices:
 
-In both segmentations, entities with the same number of interactions are ordered by
-ascending identifier. No source specifies the order of ties; this one makes the result
-independent of the order of the rows.
+* **Rounding.** *Source:* the papers give shares of the population, but do not say how
+  they are rounded to a number of entities. *Choice:* the *cumulative* boundaries are rounded up, so that the first :math:`g`
+  groups together hold the top :math:`\lceil (p_1 + \dots + p_g) \cdot n \rceil`
+  entities. The size of a single group is the difference of two boundaries, not
+  :math:`\lceil p_g \cdot n \rceil`: with proportions (0.3, 0.3, 0.4) and 5 items the
+  boundaries are 2 and 3 and the sizes 2, 1 and 2; with few entities a group after the
+  first can be empty. *Why:* the first group is never empty, and the groups always add
+  up to the :math:`n` entities, which rounding each size would not guarantee.
 
-Proportions are floating-point numbers, in which ``0.1 + 0.2`` is 0.30000000000000004:
-taken literally, 30% of 10 items would be 3.0000000000000004 and round up to 4. Both
-segmentations therefore read every proportion as the decimal number it is written as
-(``0.1`` is one tenth) and compute the thresholds on integers, exactly, whatever the
-number of interactions. Two tolerances remain: the proportions must sum to 1 within
-:math:`10^{-9}`; and a proportion with more than 19 decimal places is handled in
-floating point, where a threshold within rounding error of an integer (a few units in
-the last place for every proportion summed) is taken to be that integer.
+Choices common to both segmentations by number of interactions:
+
+* **Ties.** *Source:* no source specifies the order of entities with the same number of
+  interactions. *Choice:* they are ordered by ascending identifier. *Why:* the result is
+  then independent of the order of the rows.
+* **Repeated interactions.** *Source:* the papers do not say how a repeated
+  ``(user, item)`` pair counts. *Choice:* every row is an interaction, so a repeated ``(user, item)`` pair counts
+  each time; a ``rating`` is ignored. *Why:* with implicit feedback (plays, clicks) a
+  repetition is more activity; to count a pair once, drop the duplicates before passing
+  the table.
+* **Proportions in floating point.** *Source:* not applicable. *Choice:* every
+  proportion is read as the decimal number it is written as (``0.1`` is one tenth), and
+  the thresholds are computed on integers, exactly, whatever the number of interactions.
+  Two tolerances remain: the proportions must sum to 1 within :math:`10^{-9}`; and a
+  proportion with more than 19 decimal places is handled in floating point, where a
+  threshold within rounding error of an integer (a few units in the last place for every
+  proportion summed) is taken to be that integer. *Why:* in floating point ``0.1 + 0.2``
+  is 0.30000000000000004: taken literally, 30% of 10 items would be 3.0000000000000004
+  and round up to 4.
 
 :func:`recsyslearn.segmentation.popularity`
 
 The share of interactions, :math:`n_i / N` [Vargas2011]_, or the fraction of users,
 :math:`|U_i| / |U|` [Zhou2010]_ [Abdollahpouri2019b]_.
 
+Choices:
+
+* **Repeated interactions.** *Source:* the papers do not say how a repeated
+  ``(user, item)`` pair counts. *Choice:* for the share of interactions every row counts, as in the
+  segmentations; for the fraction of users a user counts once, since :math:`U_i` is a set.
+  *Why:* the share of interactions then matches the segmentations built on it.
+
 :func:`recsyslearn.segmentation.by_feature`
 
 Groups are the values of a categorical attribute, e.g. gender or age bracket
 [Ekstrand2018]_, or item category [Deldjoo2021]_. Missing values form their own group,
 as in [Ekstrand2018]_.
+
+Choices:
+
+* **The label of the missing values.** *Source:* [Ekstrand2018]_ keep the users without
+  a value as a group of their own. *Choice:* it is ``"unknown"`` unless
+  another is given, and a label that is already a value of the attribute is refused
+  while some values are missing. *Why:* two groups must not be merged under one label
+  by accident.
 
 Validation against published results
 ------------------------------------

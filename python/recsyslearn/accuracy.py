@@ -57,8 +57,9 @@ def ndcg(
         Columns ``["user", "item", "rank"]``: lists are ordered by ascending ``rank``,
         and two items of a user cannot have the same rank. Or columns ``["user",
         "item", "score"]``: lists are ordered by descending ``score``, and items of a
-        user can have the same score (see the notes). With neither, the order of the
-        rows is the ranking.
+        user can have the same score (see the notes); an infinite score is ordered like
+        any other. With both, ``rank`` is used and ``score`` is not read. With neither,
+        the order of the rows is the ranking.
     ground_truth
         Held-out interactions. Columns ``["user", "item"]`` for implicit feedback
         (every pair is relevant) or ``["user", "item", "rating"]`` for explicit
@@ -78,10 +79,20 @@ def ndcg(
         The mean nDCG\@k over the users with at least one relevant item in the ground
         truth, or their scores indexed by user. Users without relevant items are left
         out (the metric is undefined for them); users with relevant items but no
-        recommendations score 0.
+        recommendations score 0 (their DCG is an empty sum).
 
     Notes
     -----
+    Choices where the sources are silent, with their reasons in :doc:`/methodology`:
+
+    * positions missing from a list shorter than ``k`` add no gain, and the ideal DCG
+      does not change, so that a shorter list cannot raise the score;
+    * the ideal ranking holds all the relevant items of the user, also when they are
+      more than the list is long: it is the recall base of Järvelin & Kekäläinen
+      (2002), and relevant items that are never recommended lower the score;
+    * a pair with a relevance of 0 is not relevant, since both gains are 0 there; a
+      negative relevance is refused, since a negative gain has no ideal ranking.
+
     When items of a user have the same ``score``, their order is unknown. The DCG is
     then its mean over all the orders of the tied items, as in McSherry & Najork
     (2008): every item of a tie receives the mean discount of the positions the tie
@@ -159,8 +170,9 @@ def map(
         Columns ``["user", "item", "rank"]``: lists are ordered by ascending ``rank``,
         and two items of a user cannot have the same rank. Or columns ``["user",
         "item", "score"]``: lists are ordered by descending ``score``, and items of a
-        user can have the same score (see the notes). With neither, the order of the
-        rows is the ranking.
+        user can have the same score (see the notes); an infinite score is ordered like
+        any other. With both, ``rank`` is used and ``score`` is not read. With neither,
+        the order of the rows is the ranking.
     ground_truth
         Held-out interactions. Columns ``["user", "item"]`` for implicit feedback
         (every pair is relevant) or ``["user", "item", "rating"]``, where a pair is
@@ -184,10 +196,16 @@ def map(
         truth, or their scores indexed by user. Users without relevant items are left
         out (the metric is 0/0 for them); users with relevant items but no
         recommendations score 0. :math:`|Rel_u|` counts every relevant item of the
-        ground truth, recommended or not.
+        ground truth, recommended or not, so that relevant items that are never
+        recommended lower the score.
 
     Notes
     -----
+    Positions missing from a list shorter than ``k`` add nothing, and the denominator
+    does not change: with ``"truncated"`` it stays :math:`\min(k, |Rel_u|)`, not
+    :math:`\min(|L_u|, |Rel_u|)`. The denominator measures what the user could have
+    received at ``k``, and a shorter list must not raise the score.
+
     When items of a user have the same ``score``, their order is unknown. The result is
     then the mean of AP\@k over all the orders of the tied items, computed exactly with
     the formula of McSherry & Najork (2008, Section 2.4).

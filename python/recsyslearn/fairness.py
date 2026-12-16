@@ -273,7 +273,9 @@ def entropy(
         See :func:`group_distribution`.
     normalize
         Divide by :math:`\log_2 n` so that the result lies in [0, 1], as in Patro et
-        al. (2020). It requires at least two groups.
+        al. (2020). :math:`n` counts every group of ``groups``, also those that receive
+        no benefit: they are part of the population whose fairness is measured. It
+        requires at least two groups.
 
     Notes
     -----
@@ -363,7 +365,8 @@ def kl_divergence(
     with :math:`P` as in :func:`group_distribution` and :math:`Q` the distribution
     regarded as fair. It is 0 when the benefit is distributed exactly as the target
     and grows as it departs from it; it is infinite when a group that the target
-    excludes (:math:`Q(g) = 0`) receives some benefit.
+    excludes (:math:`Q(g) = 0`) receives some benefit. No smoothing is applied: any
+    smoothing constant would be arbitrary and would change every result.
 
     Parameters
     ----------
@@ -373,9 +376,12 @@ def kl_divergence(
         The fair distribution :math:`Q`: a mapping or Series from group to
         probability, or a DataFrame with the columns ``["group", "probability"]``. It
         must sum to 1 (within :math:`10^{-6}`, to allow for rounded shares) and cover
-        every group in ``groups``; the order of its rows does not matter. ``None`` means parity: the
-        same probability for every group in ``groups``. Other common choices are the
-        share of the catalog or of the training interactions of each group.
+        every group in ``groups``; the order of its rows does not matter. Groups of the
+        target that are not in ``groups`` receive no benefit, :math:`P(g) = 0`, and
+        their probability still counts in the sum: a target computed on a larger
+        population can be passed as it is. ``None`` means parity: the same probability
+        for every group in ``groups``. Other common choices are the share of the
+        catalog or of the training interactions of each group.
 
     Notes
     -----

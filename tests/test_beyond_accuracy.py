@@ -61,6 +61,10 @@ class TestCoverage:
     def test_full_coverage(self):
         assert coverage(RECOMMENDATIONS, list("ABC")) == 1.0
 
+    def test_a_repeated_catalog_item_counts_once(self):
+        # The catalog is {A, B, C, D}, whatever the repetitions; A, B and C are recommended.
+        assert coverage(RECOMMENDATIONS, list("ABCDDDA")) == 3 / 4
+
     def test_item_outside_the_catalog(self):
         with pytest.raises(InvalidInputError, match="items that are not in the catalog"):
             coverage(RECOMMENDATIONS, list("AB"))
@@ -130,6 +134,19 @@ class TestNovelty:
     def test_unseen_item_is_as_novel_as_an_item_with_one_user(self):
         recommendations = frame([("u1", "never-seen")], ["user", "item"])
         assert novelty(recommendations, INTERACTIONS) == pytest.approx(math.log2(5))
+
+    def test_mean_is_over_the_users_who_received_recommendations(self):
+        # Only u1 has a list (A, B): the mean is its novelty, not a mean over the 5 users
+        # of the interactions.
+        recommendations = frame([("u1", "A", 1), ("u1", "B", 2)], ["user", "item", "rank"])
+        expected = (math.log2(5 / 4) + math.log2(5 / 2)) / 2
+        assert novelty(recommendations, INTERACTIONS) == pytest.approx(expected)
+
+    def test_a_list_shorter_than_k_is_averaged_over_its_own_length(self):
+        # Two items and k = 5: the sum is divided by |L_u| = 2, not by k.
+        recommendations = frame([("u1", "A", 1), ("u1", "B", 2)], ["user", "item", "rank"])
+        expected = (math.log2(5 / 4) + math.log2(5 / 2)) / 2
+        assert novelty(recommendations, INTERACTIONS, k=5) == pytest.approx(expected)
 
     def test_users_are_those_of_the_interactions(self):
         # A recommended user who is not in the interactions does not change |U|.

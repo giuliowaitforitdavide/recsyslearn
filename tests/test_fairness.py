@@ -128,6 +128,17 @@ class TestKullbackLeibler:
             1 - entropy(RECOMMENDATIONS, ITEM_GROUPS)
         )
 
+    def test_parity_counts_the_groups_without_benefit(self):
+        # G3 receives nothing: the parity target is 1/3 for each of the three groups, and
+        # KL = P(G1) log2(3 P(G1)) + P(G2) log2(3 P(G2)) = log2(3) - H.
+        groups = pd.concat([ITEM_GROUPS, frame([("i5", "G3")], ["item", "group"])])
+        p = (2 * PHI[0] + PHI[1]) / TOTAL
+        expected = p * math.log2(3 * p) + (1 - p) * math.log2(3 * (1 - p))
+        assert kl_divergence(RECOMMENDATIONS, groups) == pytest.approx(expected)
+        assert kl_divergence(RECOMMENDATIONS, groups) == pytest.approx(
+            math.log2(3) - entropy(RECOMMENDATIONS, groups)
+        )
+
     def test_no_divergence_from_itself(self):
         assert kl_divergence(RECOMMENDATIONS, ITEM_GROUPS, exposure="flat") == pytest.approx(0.0)
         target = group_distribution(RECOMMENDATIONS, ITEM_GROUPS)

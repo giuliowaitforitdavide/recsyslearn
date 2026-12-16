@@ -127,7 +127,9 @@ def by_cumulative_interactions(
     ----------
     interactions
         Columns ``["user", "item"]``; a ``rating`` column (explicit feedback) is
-        ignored. Every row is one interaction: repeated pairs count.
+        ignored. Every row is one interaction: repeated pairs count, since with
+        implicit feedback (plays, clicks) a repetition is more activity. Drop the
+        duplicates first to count a pair once.
     proportions
         Share of the interactions of each group, from the most to the least popular.
         They must be positive and sum to 1; e.g. ``(0.2, 0.6, 0.2)`` for head, mid
@@ -265,10 +267,12 @@ def popularity(
         ``"item"`` (popularity) or ``"user"`` (activity).
     relative_to
         ``"interactions"``: the share of all the interactions that involve the item,
-        :math:`n_i / N`, which sums to 1 over the items (Vargas & Castells, 2011).
+        :math:`n_i / N`, which sums to 1 over the items (Vargas & Castells, 2011);
+        every row is an interaction, so repeated pairs count, as in the segmentations.
         ``"population"``: the fraction of users who interacted with the item,
-        :math:`|U_i| / |U|`, where repeated interactions count once (Zhou et al.,
-        2010; Abdollahpouri et al., 2019). With ``by="user"`` the two are the share of
+        :math:`|U_i| / |U|`, where repeated interactions count once and :math:`U` are
+        the users of ``interactions`` (Zhou et al., 2010; Abdollahpouri et al.,
+        2019). With ``by="user"`` the two are the share of
         the interactions made by the user and the fraction of items they interacted
         with.
 
