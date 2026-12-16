@@ -58,7 +58,7 @@ exclude = ["rust-toolchain.toml"]
 # in dependabot-core) and add no upper bound. CI pins its minor version in the
 # UV_VERSION variable of the workflows.
 required-version = ">=0.13.7"
-default-groups = ["dev"]
+default-groups = ["dev", "docs"]
 # Rebuild the extension when the Rust sources change.
 cache-keys = [
     { file = "pyproject.toml" },

@@ -38,7 +38,7 @@ before it is not complete.
 | API unit tests | `tests/test_<module>.py` | Hand-worked examples through the public API; input validation and error messages; options (`k`, `per_user`, ...). |
 | Reference oracle | `tests/reference.py`, used by the `test_agrees_with_the_reference_implementation` tests | A naive, loop-based transcription of each formula agrees with the library on the random data of `tests/conftest.py`. It must not share code with the library. |
 | Input handling | `tests/test_inputs.py` | Results do not depend on identifier dtype, index, or the scale of `rank` and `score`. |
-| Documentation | `tests/test_docs.py` | The code of the quickstart, of the README and of every script in `examples/` runs as written. |
+| Documentation | `tests/test_docs.py`, `tests/test_docs_rendering.py` | The code of the quickstart, of the README and of every script in `examples/` runs as written; the build fails on reStructuredText that renders wrong without a warning of its own (`docs/_ext/rendering_checks.py`, see [writing.md](writing.md#restructuredtext)). |
 | Integration | `tests/integration/` | Numbers printed in papers are reproduced from the papers' public data. |
 
 Every public function needs the first three layers. The exception is a function that
