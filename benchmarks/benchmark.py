@@ -81,6 +81,7 @@ def main() -> None:
         ),
         "segmentation.popularity": lambda: segmentation.popularity(train, relative_to="population"),
         "accuracy.ndcg": lambda: accuracy.ndcg(recommendations, test, k=10),
+        "accuracy.map": lambda: accuracy.map(recommendations, test, k=10),
         "beyond_accuracy.coverage": lambda: beyond_accuracy.coverage(recommendations, catalog),
         "beyond_accuracy.novelty": lambda: beyond_accuracy.novelty(recommendations, train),
         "fairness.entropy": lambda: fairness.entropy(recommendations, item_groups),
