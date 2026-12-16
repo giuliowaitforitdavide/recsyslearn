@@ -16,7 +16,9 @@ this. With the printed values, UserKNN's precision halves from 10 to 20 (0.157 t
 0.076), so it gains no hit, while its recall more than doubles (0.102 to 0.219), which
 needs new hits. With the two columns swapped the precision goes from 0.102 to 0.076 and
 the recall from 0.157 to 0.219: both say that the hits grow by about 1.4 to 1.5 times.
-Every other row of the @10 block behaves the same way. The MovieLens 1M table and the @20
+Every row of the @10 block behaves the same way: the printed precisions say that the hits
+grow by 0.9 to 1.4 times, the printed recalls by 2.0 to 2.3 times, and with the columns
+swapped both say 1.4 to 1.7 times. The MovieLens 1M table and the @20
 block of Table 6 need no such assumption.
 """
 
