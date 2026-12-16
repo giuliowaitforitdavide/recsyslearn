@@ -90,6 +90,29 @@ def precision(lists, relevance, k):
     return sum(scores) / len(scores)
 
 
+def recall(lists, relevance, k, normalization="relevant"):
+    """Mean R@k over the users with at least one relevant item.
+
+    ``relevance`` maps ``user -> {item: grade}``; a pair is relevant when its grade is
+    positive. ``normalization`` is ``"relevant"`` (divide by ``|Rel_u|``) or
+    ``"truncated"`` (divide by ``min(k, |Rel_u|)``).
+    """
+    scores = []
+    for user, grades in relevance.items():
+        relevant = {item for item, grade in grades.items() if grade > 0}
+        if not relevant:
+            continue
+        denominator = len(relevant)
+        if normalization == "truncated" and k is not None:
+            denominator = min(k, len(relevant))
+        found = 0
+        for item in lists.get(user, [])[:k]:
+            if item in relevant:
+                found += 1
+        scores.append(found / denominator)
+    return sum(scores) / len(scores)
+
+
 def coverage(lists, catalog, k):
     recommended = {item for items in lists.values() for item in items[:k]}
     return len(recommended) / len(set(catalog))

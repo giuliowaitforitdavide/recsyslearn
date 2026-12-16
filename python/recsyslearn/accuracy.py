@@ -24,7 +24,7 @@ from recsyslearn._frames import (
 )
 from recsyslearn.errors import InvalidInputError
 
-__all__ = ["map", "ndcg", "precision"]
+__all__ = ["map", "ndcg", "precision", "recall"]
 
 
 def ndcg(
@@ -185,7 +185,9 @@ def map(
         so that a perfect list scores 1 at every cutoff, as with :func:`ndcg`.
         ``"relevant"`` uses :math:`x_u = |Rel_u|`, the definition of McSherry & Najork
         (2008), which Tamm et al. (2021) call the original one. They coincide when
-        ``k`` is ``None``.
+        ``k`` is ``None``. The default differs from that of :func:`recall`, which is
+        ``"relevant"``: MAP has no definition that the libraries share, and its
+        default follows :func:`ndcg`, while recall has one, which its default follows.
     per_user
         Return the score of every user instead of their mean.
 
@@ -344,4 +346,111 @@ def precision(
     if per_user:
         evaluated = ~np.isnan(scores)
         return pd.Series(scores[evaluated], index=data.users[evaluated], name="precision")
+    return mean
+
+
+def recall(
+    recommendations: pd.DataFrame,
+    ground_truth: pd.DataFrame,
+    k: int | None = None,
+    *,
+    normalization: Literal["relevant", "truncated"] = "relevant",
+    per_user: bool = False,
+) -> float | pd.Series:
+    r"""Recall at ``k``.
+
+    For a user :math:`u` with recommendation list :math:`L_u` and relevant items
+    :math:`Rel_u` in the ground truth,
+
+    .. math::
+
+        R@k(u) = \frac{|L_u[1..\min(k, |L_u|)] \cap Rel_u|}{x_u}
+
+    and :math:`R@k` is the mean of :math:`R@k(u)` over the users with at least one
+    relevant item. It is the fraction of the relevant items of a user that the first
+    ``k`` recommendations contain.
+
+    Parameters
+    ----------
+    recommendations
+        Columns ``["user", "item", "rank"]``: lists are ordered by ascending ``rank``,
+        and two items of a user cannot have the same rank. Or columns ``["user",
+        "item", "score"]``: lists are ordered by descending ``score``, and items of a
+        user can have the same score (see the notes). With neither, the order of the
+        rows is the ranking.
+    ground_truth
+        Held-out interactions. Columns ``["user", "item"]`` for implicit feedback
+        (every pair is relevant) or ``["user", "item", "rating"]``, where a pair is
+        relevant when its ``rating`` is positive: recall is defined for binary
+        relevance.
+    k
+        Cutoff; ``None`` evaluates the whole lists.
+    normalization
+        What the number of hits is divided by. ``"relevant"`` uses
+        :math:`x_u = |Rel_u|`, the definition of McSherry & Najork (2008), on which every
+        library examined by Tamm et al. (2021) agrees. ``"truncated"`` uses
+        :math:`x_u = \min(k, |Rel_u|)`, the definition of Liang et al. (2018), so that
+        a perfect list scores 1 at every cutoff. They coincide when ``k`` is ``None``.
+        The default differs from that of :func:`map`, which is ``"truncated"``: recall
+        has a definition that the libraries share, and its default follows it.
+    per_user
+        Return the score of every user instead of their mean.
+
+    Returns
+    -------
+    float or pandas.Series
+        The mean R\@k over the users with at least one relevant item in the ground
+        truth, or their scores indexed by user. Users without relevant items are left
+        out (the metric is 0/0 for them); users with relevant items but no
+        recommendations score 0. :math:`|Rel_u|` counts every relevant item of the
+        ground truth, recommended or not.
+
+    Notes
+    -----
+    A list shorter than ``k`` does not change the denominator: with ``"truncated"`` it
+    stays :math:`\min(k, |Rel_u|)`, not :math:`\min(|L_u|, |Rel_u|)`, so a shorter list
+    cannot raise the score.
+
+    When items of a user have the same ``score``, their order is unknown. The result is
+    then the mean of R\@k over all the orders of the tied items, as in McSherry &
+    Najork (2008, Section 2.2): the tie that the cutoff falls in contributes the
+    expected number of its relevant items within the cutoff.
+
+    Raises
+    ------
+    TypeError
+        If a table is not a DataFrame.
+    MissingColumnsError
+        If a table lacks a column it needs.
+    InvalidInputError
+        If a table or ``k`` is invalid in one of the ways listed in :ref:`input-errors`;
+        if ``normalization`` is not one of the two options; if a relevance is negative
+        or not finite; or if no user has a relevant item.
+
+    References
+    ----------
+    * F. McSherry and M. Najork. *Computing information retrieval performance measures
+      efficiently in the presence of tied scores* (Section 2.2). ECIR 2008.
+      https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ecir2008.pdf
+    * Y.-M. Tamm, R. Damdinov, A. Vasilev. *Quality metrics in recommender systems: do
+      we calculate metrics consistently?* (Section 4.1). RecSys 2021.
+      https://doi.org/10.1145/3460231.3478848
+    * D. Liang, R. G. Krishnan, M. D. Hoffman, T. Jebara. *Variational autoencoders for
+      collaborative filtering* (Section 4.2). WWW 2018.
+      https://doi.org/10.1145/3178876.3186150
+    """
+    k = check_k(k)
+    check_choice("normalization", normalization, ("relevant", "truncated"))
+    per_user = check_flag("per_user", per_user)
+    # Asked here: for `Recommendations` a ground truth of None is one that is not needed.
+    check_frame(ground_truth, "ground_truth", [USER, ITEM])
+    data = Recommendations(recommendations, ground_truth)
+
+    scores = _core.recall(data.lists, data.truth, k, normalization)
+    mean = _core.mean_over_users(scores)
+    if mean is None:
+        raise InvalidInputError("ground_truth contains no relevant item: recall is undefined")
+    if per_user:
+        evaluated = ~np.isnan(scores)
+        return pd.Series(scores[evaluated], index=data.users[evaluated], name="recall")
     return mean
