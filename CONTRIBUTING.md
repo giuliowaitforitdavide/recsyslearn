@@ -149,14 +149,14 @@ The details of each step are in the [development guidelines](#development-guidel
 recsyslearn only contains metrics that can be traced back to a published definition, and it is developed test-first. Please follow these steps, in this order:
 
 1. **Find the source.** Take the formula (or the procedure) from the paper that introduced it, or from the one that states it most precisely, and read it in the paper itself rather than in another library. Note the equation number. If several variants exist, pick one deliberately and say why.
-2. **Write down what the source does not say.** Ties, rounding, empty lists, divisions by zero, the base of logarithms: decide, and prefer the choice that makes the result deterministic and independent of the order of the rows. When in doubt, raise an error instead of guessing.
+2. **Write down what the source does not say.** Ties, rounding, empty lists, divisions by zero, the base of logarithms: decide, and prefer the choice that makes the result deterministic and independent of the order of the rows. When in doubt, raise an error instead of guessing. Write each choice as what the source says, the choice and why ([architecture guide › Choices the source leaves open](./docs/development/architecture.md#choices-the-source-leaves-open)).
 3. **Write the tests from the formula**, before the implementation:
     - small examples whose expected value is worked out by hand, with the arithmetic visible in the test;
-    - the edge cases of step 2;
+    - one test for each choice of step 2, named after the behavior it fixes;
     - a naive, loop-based transcription of the formula in `tests/reference.py`, compared with the library on the random data of `tests/conftest.py`. It must not share code with the implementation.
 4. **Implement** it in `crates/recsyslearn-core` (with Rust unit tests on integer codes), expose it in `crates/recsyslearn-py`, and wrap it in `python/recsyslearn`.
 5. **Reproduce a published result, if one exists.** When a paper publishes the data behind a number it prints (recommendation lists, splits, a deterministic baseline), add a test to `tests/integration` that starts from those files and checks the printed number. Download the files from a pinned commit with `paper_data.fetch`, do not commit them, and never adjust anything to make the numbers agree: if the result cannot be reproduced, say so and why in `docs/methodology.rst`.
-6. **Document** it: the docstring states the formula, the meaning of the result, the choices of step 2 and the references (with DOI or URL); add the same to `docs/methodology.rst`, and the function to the type stubs in `python/recsyslearn/_core.pyi` if you added a binding.
+6. **Document** it: the docstring states the formula, the meaning of the result, the choices of step 2 with their reasons and the references (with DOI or URL); add the same to `docs/methodology.rst`, where the choices are a "Choices" list with the source, the choice and the reason of each, and the function to the type stubs in `python/recsyslearn/_core.pyi` if you added a binding.
 
 ### Improving The Documentation
 

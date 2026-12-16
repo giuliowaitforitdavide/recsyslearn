@@ -198,8 +198,11 @@ reviewer reports nothing rather than something it cannot back up.
   of asymmetric quantities, what is averaged over what. If the paper cannot be opened,
   compare with the formula in the docstring and in `docs/methodology.rst`, and put the
   paper under "Not checked". Check that every case the source
-  leaves open is decided, documented and listed in `docs/methodology.rst`, and that no
-  variant was invented. A formula that differs from its citation is the most serious
+  leaves open is decided and recorded as `docs/development/architecture.md` › Choices the
+  source leaves open requires: in the docstring, in the "Choices" list of
+  `docs/methodology.rst` with what the source says, the choice and why, and in a test
+  named after it. A choice missing from one of the three places, or without its source or
+  its reason, is a Boulder. Check also that no variant was invented. A formula that differs from its citation is the most serious
   finding this review can produce.
 
 ### Testing — `docs/development/testing.md`
@@ -213,7 +216,8 @@ reviewer reports nothing rather than something it cannot back up.
   tests with hand-worked examples, and a comparison with a naive transcription in
   `tests/reference.py` that shares no code with the library.
 - Edge cases, error paths (matching on the message) and "inputs are not modified" are
-  covered.
+  covered. Every choice the source leaves open has a test named after the behavior it
+  fixes; a choice tested only inside a test named after something else is a Boulder.
 - No test was weakened, skipped, marked `xfail` or loosened to make the change pass.
 - Tests are deterministic (fixed seeds, no dependence on row order or on the number of
   threads) and, outside `tests/integration`, use no network.
@@ -486,15 +490,16 @@ Action: write the cutoff as "MAP\@20".
 Done when: uv run sphinx-build -W -b html docs docs/_build/html succeeds and the page has
 no mailto link.
 
-suggestion (pebble): the unseen-item rule is documented in the docstring but not listed
-under "Choices" in docs/methodology.rst (CONTRIBUTING.md › Adding or changing a metric
-or a segmentation, step 6).
+issue (boulder): the unseen-item rule is documented in the docstring but not listed
+under "Choices" in docs/methodology.rst (docs/development/architecture.md › Choices the
+source leaves open).
 docs/methodology.rst:74
-Action: open a follow-up issue to add the rule to the "Choices" paragraph of the novelty
-section.
-Done when: the issue exists and is linked in the pull request.
+Action: add the rule to the "Choices" list of the novelty section, with what the source
+says, the choice and why.
+Done when: the "Choices" list of novelty has an item for items nobody interacted with,
+with its source and its reason.
 
-1 mountain, 3 boulder, 1 pebble.
+1 mountain, 4 boulder.
 ````
 
 ---

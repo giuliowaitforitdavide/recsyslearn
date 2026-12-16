@@ -187,6 +187,32 @@ a change must not make a function asymptotically slower or heavier.
 
 The order in which this is *written* is set by [testing.md](testing.md): tests first.
 
+## Choices the source leaves open
+
+A published definition rarely settles every case: ties, lists shorter than `k`, users
+without relevant items, divisions by zero, graded relevance where the source assumes
+binary, the base of a logarithm, an input the source never meets. Each such case is a
+**choice**, made deliberately and written down in the same form everywhere:
+
+- **Source:** what the cited source says about the case, with section or equation, or
+  that it does not discuss it;
+- **Choice:** what recsyslearn does;
+- **Why:** the reason: a property it preserves, a convention it follows (named, with
+  its source), the rule of another metric it keeps consistent.
+
+Every choice is recorded in three places:
+
+1. the **docstring** of the public function (`Parameters`, `Returns` or `Notes`): the
+   choice and a short reason;
+2. the **"Choices" list** of the function in `docs/methodology.rst`: one item per
+   choice, with the source, the choice and the reason;
+3. a **test named after the behavior** (`test_users_without_relevant_items_are_left_out`),
+   whose expected value is worked out by hand in the test.
+
+A choice missing from one of the three places, or recorded without its source or its
+reason, breaks `AGENTS.md` rule 5 and is a Boulder in review. A choice is never a
+variant of the metric: a variant needs a published source of its own.
+
 ## Decisions worth knowing
 
 - **Why integer codes instead of passing identifiers to Rust?** `pandas.factorize` is

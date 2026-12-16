@@ -10,7 +10,8 @@ Test-driven development, with one extra step in front:
 
 0. **Source.** Read the definition in the paper (see
    [CONTRIBUTING.md](../../CONTRIBUTING.md#adding-or-changing-a-metric-or-a-segmentation))
-   and decide every case the paper leaves open.
+   and decide every case the paper leaves open, in the form of
+   [architecture.md › Choices the source leaves open](architecture.md#choices-the-source-leaves-open).
 1. **Red.** Write a test that states the expected behavior and run it: it must fail, and
    fail for the right reason (the function is missing or returns the wrong value, not a
    typo in the test).
@@ -54,7 +55,9 @@ a paper publishes the data behind a number it prints; when none does, that is re
   result.
 - The boundaries: empty input, a single user or item, `k` larger than the lists, ties,
   groups that receive nothing, values exactly on a threshold.
-- Every documented choice made where the source is silent.
+- Every choice made where the source is silent, in a test named after the behavior it
+  fixes (`test_users_without_relevant_items_are_left_out`), with the expected value worked
+  out by hand.
 - Every error the function can raise, matching on the message.
 - That the inputs are not modified.
 
