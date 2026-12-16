@@ -338,6 +338,29 @@ impl RankedLists {
         }
     }
 
+    /// The groups of tied items of `user` that start within the first `k` positions,
+    /// best first, each with the 0-based position of its first item.
+    ///
+    /// A group is yielded whole even when the cutoff falls inside it. Without ties every
+    /// item is a group of its own. A metric that is not a sum of weights per position,
+    /// such as the average precision, needs the groups themselves rather than
+    /// [`RankedLists::weighted`].
+    #[must_use]
+    pub fn tie_groups(&self, user: usize, k: Option<usize>) -> TieGroups<'_> {
+        let rows = self.rows(user);
+        let limit = k.map_or(rows.len(), |k| k.min(rows.len()));
+        TieGroups {
+            tied: if self.tied.is_empty() {
+                &[]
+            } else {
+                &self.tied[rows.clone()]
+            },
+            items: &self.items[rows],
+            limit,
+            position: 0,
+        }
+    }
+
     /// Largest item code that appears in any list, if there is one.
     #[must_use]
     pub fn max_item(&self) -> Option<u32> {
@@ -381,6 +404,35 @@ impl Iterator for Weighted<'_> {
         let item = self.items[self.position];
         self.position += 1;
         Some((item, self.weight))
+    }
+}
+
+/// Iterator returned by [`RankedLists::tie_groups`].
+#[derive(Debug, Clone)]
+pub struct TieGroups<'a> {
+    items: &'a [u32],
+    /// Tie flags of the list, or empty when the lists have no tie.
+    tied: &'a [bool],
+    /// Number of positions within the cutoff.
+    limit: usize,
+    /// Start of the next group.
+    position: usize,
+}
+
+impl<'a> Iterator for TieGroups<'a> {
+    type Item = (usize, &'a [u32]);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let start = self.position;
+        if start >= self.limit {
+            return None;
+        }
+        let mut end = start + 1;
+        while end < self.tied.len() && self.tied[end] {
+            end += 1;
+        }
+        self.position = end;
+        Some((start, &self.items[start..end]))
     }
 }
 
@@ -636,6 +688,28 @@ mod tests {
         // A cutoff after the end of the list is the same as none.
         let beyond: Vec<(u32, f64)> = lists.weighted(0, Some(9), &weights).collect();
         assert_eq!(beyond, all);
+    }
+
+    #[test]
+    fn tie_groups_start_before_the_cutoff() {
+        let lists = tied_example();
+        let groups: Vec<(usize, &[u32])> = lists.tie_groups(0, None).collect();
+        assert_eq!(
+            groups,
+            vec![(0, &[10][..]), (1, &[11, 12, 13][..]), (4, &[14][..])]
+        );
+        // Cutoff 2: the tie starts within it and is yielded whole; the last item is not.
+        let cut: Vec<(usize, &[u32])> = lists.tie_groups(0, Some(2)).collect();
+        assert_eq!(cut, groups[..2]);
+        // Cutoff 1: the tie starts after it.
+        let first: Vec<(usize, &[u32])> = lists.tie_groups(0, Some(1)).collect();
+        assert_eq!(first, groups[..1]);
+        assert_eq!(lists.tie_groups(0, Some(9)).collect::<Vec<_>>(), groups);
+        assert_eq!(lists.tie_groups(1, None).count(), 0);
+        // Without ties every item is a group of its own.
+        let ranked = RankedLists::new(&[0, 0], &[4, 3], None, 1).unwrap();
+        let single: Vec<(usize, &[u32])> = ranked.tie_groups(0, None).collect();
+        assert_eq!(single, vec![(0, &[4][..]), (1, &[3][..])]);
     }
 
     #[test]

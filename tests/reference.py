@@ -43,6 +43,31 @@ def ndcg(lists, relevance, k, exponential=False):
     return sum(scores) / len(scores)
 
 
+def average_precision(lists, relevance, k, normalization="truncated"):
+    """Mean AP@k over the users with at least one relevant item.
+
+    ``relevance`` maps ``user -> {item: grade}``; a pair is relevant when its grade is
+    positive. ``normalization`` is ``"truncated"`` (divide by ``min(k, |Rel_u|)``) or
+    ``"relevant"`` (divide by ``|Rel_u|``).
+    """
+    scores = []
+    for user, grades in relevance.items():
+        relevant = {item for item, grade in grades.items() if grade > 0}
+        if not relevant:
+            continue
+        denominator = len(relevant) if k is None else min(k, len(relevant))
+        if normalization == "relevant":
+            denominator = len(relevant)
+        hits = 0
+        total = 0.0
+        for position, item in enumerate(lists.get(user, [])[:k], 1):
+            if item in relevant:
+                hits += 1
+                total += hits / position
+        scores.append(total / denominator)
+    return sum(scores) / len(scores)
+
+
 def coverage(lists, catalog, k):
     recommended = {item for items in lists.values() for item in items[:k]}
     return len(recommended) / len(set(catalog))

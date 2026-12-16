@@ -25,6 +25,7 @@ def results(recommendations, truth, groups):
         fairness.entropy(recommendations, groups),
         fairness.mutual_information(recommendations, item_groups=groups),
         *segmentation.popularity(truth)["popularity"],
+        accuracy.map(recommendations, truth),
     ]
 
 
@@ -74,6 +75,7 @@ def test_results_do_not_depend_on_the_order_of_the_rows(random_data):
         users, items = tables["user_groups"], tables["item_groups"]
         return [
             accuracy.ndcg(recommendations, truth),
+            accuracy.map(recommendations, truth, k=5),
             beyond_accuracy.novelty(recommendations, tables["interactions"]),
             *fairness.group_distribution(recommendations, items),
             fairness.entropy(recommendations, users, ground_truth=truth),
@@ -96,6 +98,7 @@ def test_results_with_tied_scores_do_not_depend_on_the_order_of_the_rows(tied_da
         recommendations, items = tables["recommendations"], tables["item_groups"]
         return [
             accuracy.ndcg(recommendations, tables["ground_truth"], k=3),
+            accuracy.map(recommendations, tables["ground_truth"], k=3),
             beyond_accuracy.novelty(recommendations, tables["interactions"], k=3),
             *fairness.group_distribution(recommendations, items, k=3),
             fairness.mutual_information(recommendations, item_groups=items, k=3),
@@ -115,6 +118,9 @@ def test_scores_of_any_numeric_type():
     expected = accuracy.ndcg(RECOMMENDATIONS, TRUTH)
     for dtype in ("int8", "uint16", "Int64", "float32", "float64", "Float64"):
         assert accuracy.ndcg(scored.astype({"score": dtype}), TRUTH) == expected
+    expected = accuracy.map(RECOMMENDATIONS, TRUTH)
+    for dtype in ("int8", "uint16", "Int64", "float32", "float64", "Float64"):
+        assert accuracy.map(scored.astype({"score": dtype}), TRUTH) == expected
 
 
 @pytest.mark.parametrize(
@@ -154,6 +160,7 @@ def test_empty_table_of_another_dtype():
     empty = pd.DataFrame({"user": [], "item": []})
     truth = frame([(1, 10), (2, 20)], ["user", "item"])
     assert accuracy.ndcg(empty, truth) == 0.0
+    assert accuracy.map(empty, truth) == 0.0
 
 
 def test_identifiers_that_cannot_be_ordered_keep_the_order_of_first_appearance():
@@ -169,6 +176,7 @@ def test_identifiers_that_cannot_be_ordered_keep_the_order_of_first_appearance()
 def test_ranks_of_any_integer_type(dtype):
     recommendations = RECOMMENDATIONS.astype({"rank": dtype})
     assert accuracy.ndcg(recommendations, TRUTH) == accuracy.ndcg(RECOMMENDATIONS, TRUTH)
+    assert accuracy.map(recommendations, TRUTH) == accuracy.map(RECOMMENDATIONS, TRUTH)
 
 
 @pytest.mark.parametrize("extreme", [2**53 + 1, -(2**53) - 1, -(2**63)])
