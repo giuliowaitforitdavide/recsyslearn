@@ -41,7 +41,7 @@ Closes #
 
 - [ ] The definition comes from a published source, cited with DOI or URL and equation number in the docstring and in `docs/methodology.rst`.
 - [ ] Expected values in the tests come from the formula worked out by hand, and the library is compared with a naive transcription of the formula in `tests/reference.py`.
-- [ ] Every choice the source does not specify (ties, rounding, undefined cases) is tested, documented in the docstring and listed in `docs/methodology.rst`.
+- [ ] Every choice the source does not specify (ties, rounding, undefined cases) states what the source says, the choice and why, and is in the docstring, in the "Choices" list of `docs/methodology.rst` and in a test named after it ([architecture guide](https://github.com/giuliowaitforitdavide/recsyslearn/blob/main/docs/development/architecture.md#choices-the-source-leaves-open)).
 - [ ] A published result is reproduced in `tests/integration`, or `docs/methodology.rst` says why none can be.
 
 ## Notes for the reviewer

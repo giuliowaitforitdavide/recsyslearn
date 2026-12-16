@@ -31,7 +31,10 @@ assignees: ''
 ## What the source leaves open
 
 <!-- Ties, rounding, empty lists, undefined cases (division by zero, log of zero), base of
-     logarithms: what do you propose for each, and why? -->
+     logarithms. For each case: what the source says (Source), what you propose (Choice)
+     and the reason (Why). Each choice will be recorded in the docstring, in the
+     "Choices" list of docs/methodology.rst and in a test named after it
+     (docs/development/architecture.md › Choices the source leaves open). -->
 
 ## A worked example
 

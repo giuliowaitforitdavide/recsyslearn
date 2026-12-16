@@ -147,7 +147,9 @@ def novelty(
     interactions
         The interactions the popularity is measured on, typically the training set.
         Columns ``["user", "item"]``; a ``rating`` column (explicit feedback) is
-        ignored. A user who interacted with an item several times counts once.
+        ignored. A user who interacted with an item several times counts once. Its
+        users are :math:`U`: a recommended user who is not among them does not change
+        :math:`|U|`, so that the popularity does not depend on who is evaluated.
     k
         Cutoff; ``None`` uses the whole lists.
     per_user
@@ -157,7 +159,13 @@ def novelty(
     -----
     The formula diverges for a recommended item that nobody interacted with, and the
     literature does not say how to treat it. Such an item is assigned the
-    self-information of an item with a single user, :math:`\log_2 |U|`.
+    self-information of an item with a single user, :math:`\log_2 |U|`, the largest
+    finite value the formula takes.
+
+    A list shorter than ``k`` is averaged over its own length :math:`|L_u|`, not over
+    ``k``: the result is the mean self-information of the items actually recommended.
+    The mean is over the users who received recommendations, since a user without a
+    list has no recommended item to describe.
 
     When items of a user have the same ``score`` and the cutoff falls among them, each
     counts for the probability that it is within the cutoff when every order of the tied

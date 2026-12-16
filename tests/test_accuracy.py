@@ -107,6 +107,14 @@ class TestGradedRelevance:
             dcg / idcg
         )
 
+    @pytest.mark.parametrize("gain", ["linear", "exponential"])
+    def test_a_relevance_of_zero_is_not_relevant(self, gain):
+        # a has relevance 0 and b relevance 1: only b, at position 2, has a gain, and the
+        # ideal ranking holds b alone, so nDCG = (1 / log2(3)) / 1.
+        recommendations = frame(recommend("u", "ab"), ["user", "item", "rank"])
+        truth = frame([("u", "a", 0.0), ("u", "b", 1.0)], ["user", "item", "rating"])
+        assert ndcg(recommendations, truth, gain=gain) == pytest.approx(1 / math.log2(3))
+
     def test_perfect_ranking_scores_one(self):
         recommendations = frame(recommend("u", "axbyc"), ["user", "item", "rank"])
         assert ndcg(recommendations, self.truth, gain="exponential") == pytest.approx(1.0)
@@ -162,6 +170,11 @@ class TestAveraging:
         scores = ndcg(self.recommendations, self.truth, k=2, per_user=True)
         assert "unjudged" not in scores.index
 
+    def test_users_with_relevant_items_but_no_list_score_zero(self):
+        # "no-list": DCG is an empty sum, IDCG = 1, so nDCG = 0 / 1.
+        scores = ndcg(self.recommendations, self.truth, k=2, per_user=True)
+        assert scores["no-list"] == 0.0
+
     def test_mean_is_over_the_evaluated_users(self):
         expected = (1 / math.log2(3)) / 3
         assert ndcg(self.recommendations, self.truth, k=2) == pytest.approx(expected)
@@ -201,6 +214,10 @@ class TestErrors:
     def test_negative_relevance(self):
         with pytest.raises(InvalidInputError, match="non-negative"):
             ndcg(RECOMMENDATIONS, self.truth.assign(rating=-1.0))
+
+    def test_an_infinite_relevance_is_refused(self):
+        with pytest.raises(InvalidInputError, match="finite"):
+            ndcg(RECOMMENDATIONS, self.truth.assign(rating=math.inf))
 
     def test_missing_identifier(self):
         with pytest.raises(InvalidInputError, match="missing"):
@@ -455,6 +472,34 @@ class TestMeanAveragePrecision:
             ((1 + 2 / 3) / 3 + 1 / 2 + 0) / 3
         )
 
+    def test_users_without_relevant_items_are_left_out(self):
+        # u3 has only a pair of relevance 0: the mean is over u1 and u2.
+        scores = mean_average_precision(self.recommendations, self.truth, per_user=True)
+        assert "u3" not in scores.index
+        user1, user2 = (1 + 2 / 3) / 3, 1 / 2
+        assert mean_average_precision(self.recommendations, self.truth) == pytest.approx(
+            (user1 + user2) / 2
+        )
+
+    def test_relevant_items_never_recommended_lower_the_score(self):
+        # f is relevant for u1 but never recommended: |Rel_u1| = 3, so AP = (1 + 2/3) / 3;
+        # without f the two hits would be divided by 2.
+        scores = mean_average_precision(self.recommendations, self.truth, per_user=True)
+        assert scores["u1"] == pytest.approx((1 + 2 / 3) / 3)
+        without_f = self.truth[self.truth["item"] != "f"]
+        scores = mean_average_precision(self.recommendations, without_f, per_user=True)
+        assert scores["u1"] == pytest.approx((1 + 2 / 3) / 2)
+
+    def test_truncated_normalization_divides_by_min_of_k_and_relevant_not_by_the_list_length(
+        self,
+    ):
+        # One item recommended, three relevant, k = 5: one hit at position 1, so the sum
+        # is P@1 = 1. min(k, |Rel_u|) = 3, while min(|L_u|, |Rel_u|) would be 1.
+        recommendations = frame([("u", "a", 1)], ["user", "item", "rank"])
+        truth = frame([("u", item) for item in "abc"], ["user", "item"])
+        score = mean_average_precision(recommendations, truth, k=5, normalization="truncated")
+        assert score == pytest.approx(1 / 3)
+
     def test_graded_relevance_is_binarized(self):
         rated = self.truth.assign(rating=[5.0, 0.5, 3.0, 2.0, 0.0])
         assert mean_average_precision(self.recommendations, rated) == pytest.approx(19 / 36)
@@ -503,6 +548,10 @@ class TestMeanAveragePrecisionErrors:
     def test_negative_relevance(self):
         with pytest.raises(InvalidInputError, match="finite and non-negative"):
             mean_average_precision(RECOMMENDATIONS, self.truth.assign(rating=-1.0))
+
+    def test_an_infinite_relevance_is_refused(self):
+        with pytest.raises(InvalidInputError, match="finite and non-negative"):
+            mean_average_precision(RECOMMENDATIONS, self.truth.assign(rating=math.inf))
 
     def test_no_relevant_item_at_all(self):
         with pytest.raises(InvalidInputError, match="contains no relevant item"):

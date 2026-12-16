@@ -35,8 +35,11 @@ computations run in a Rust core (`crates/recsyslearn-core`) exposed through PyO3
    Expected values come from the formula or from a paper, never from the output of the
    code under test. A bug fix starts with a test that reproduces the bug.
 5. **Science first.** A metric or segmentation is added or changed only from a published
-   source, cited in the docstring and in `docs/methodology.rst`, with every choice the
-   source leaves open documented. Wherever a paper publishes the data behind a number it
+   source, cited in the docstring and in `docs/methodology.rst`. Every choice the source
+   leaves open states what the source says, the choice and why, and is recorded in the
+   docstring, in the "Choices" list of `docs/methodology.rst` and in a test named after
+   it ([architecture guide › Choices the source leaves open](docs/development/architecture.md#choices-the-source-leaves-open)).
+   Wherever a paper publishes the data behind a number it
    prints, an integration test in `tests/integration` reproduces that number from those
    data; when no paper does, `docs/methodology.rst` says so and why. Never tune code or
    tests to make numbers agree.
@@ -90,8 +93,8 @@ The scale is the [Netlify Feedback Ladder](https://www.netlify.com/blog/2020/03/
 | Level | Blocks the merge | Meaning in recsyslearn |
 | --- | --- | --- |
 | Mountain | Yes, fix immediately | Wrong results; a formula that differs from the cited source; a statement about a paper that the paper contradicts; a panic, crash or memory-safety problem; an argument modified; a security problem. |
-| Boulder | Yes | A mandatory rule of the guides is broken: code in the wrong layer, an invariant violated, missing or implementation-derived tests, a weakened check, a clear performance regression, the template, the labels or Conventional Commits not followed, undocumented public code. |
-| Pebble | No, needs a follow-up issue | An untested edge case, incomplete documentation, a choice left undocumented. |
+| Boulder | Yes | A mandatory rule of the guides is broken: code in the wrong layer, an invariant violated, missing or implementation-derived tests, a weakened check, a clear performance regression, the template, the labels or Conventional Commits not followed, undocumented public code, a choice the source leaves open that is missing from the docstring, the methodology or the tests, or lacks its source or its reason. |
+| Pebble | No, needs a follow-up issue | An untested edge case, incomplete documentation. |
 | Sand | No, to be considered | An alternative design or approach. |
 | Dust | No, optional | A minor detail. |
 
@@ -148,6 +151,8 @@ project's Python.
   `tests/integration`, or the reason why none can be in `docs/methodology.rst`.
 - Docstring with formula and references; `docs/methodology.rst`, the API reference and
   `python/recsyslearn/_core.pyi` updated when they apply.
+- Every choice the source leaves open is in the docstring, in the "Choices" list of
+  `docs/methodology.rst` (source, choice, why) and in a test named after it.
 - Every check of [testing.md › Commands](docs/development/testing.md#commands) passes.
 - Commit messages and pull request title follow Conventional Commits; the pull request
   uses the template with its checklist completed.

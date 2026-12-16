@@ -126,6 +126,15 @@ class TestByInteractionCount:
         result = by_interaction_count(interactions, (0.3, 0.3, 0.4))
         assert groups_of(result) == {"a": 1, "b": 1, "c": 2, "d": 3, "e": 3}
 
+    def test_repeated_interactions_count(self):
+        # a: one user three times (3 interactions); b: two users (2); c: one user (1).
+        # The top ceil(0.2 * 3) = 1 item is a, which would be b if a pair counted once.
+        interactions = frame(
+            [("u", "a")] * 3 + [("u", "b"), ("v", "b"), ("u", "c")], ["user", "item"]
+        )
+        result = by_interaction_count(interactions, (0.2, 0.8))
+        assert groups_of(result) == {"a": 1, "b": 2, "c": 2}
+
     def test_differs_from_the_cumulative_segmentation(self):
         interactions = interactions_with({"a": 96, "b": 1, "c": 1, "d": 1, "e": 1})
         by_population = by_interaction_count(interactions, (0.4, 0.6))
@@ -219,6 +228,21 @@ class TestPopularity:
         assert dict(zip(result["user"], result["popularity"], strict=True)) == pytest.approx(
             {"u1": 2 / 3, "u2": 2 / 3, "u3": 1 / 3, "u4": 1 / 3}
         )
+
+    def test_repeated_pairs_count_in_the_share_of_interactions_only(self):
+        # u interacted with a three times, v with b once: a has 3 of the 4 interactions,
+        # but 1 of the 2 users.
+        interactions = frame([("u", "a")] * 3 + [("v", "b")], ["user", "item"])
+        shares = popularity(interactions)
+        assert dict(zip(shares["item"], shares["popularity"], strict=True)) == {
+            "a": 0.75,
+            "b": 0.25,
+        }
+        shares = popularity(interactions, relative_to="population")
+        assert dict(zip(shares["item"], shares["popularity"], strict=True)) == {
+            "a": 0.5,
+            "b": 0.5,
+        }
 
     def test_errors(self):
         with pytest.raises(InvalidInputError, match="relative_to"):
