@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/recsyslearn-core", "crates/recsyslearn-py"]
 
 [workspace.package]
-version = "4.0.0"
+version = "4.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
@@ -16,7 +16,7 @@ keywords = ["recommender-systems", "evaluation", "fairness", "metrics"]
 categories = ["science", "mathematics"]
 
 [workspace.dependencies]
-recsyslearn-core = { path = "crates/recsyslearn-core", version = "4.0.0" }
+recsyslearn-core = { path = "crates/recsyslearn-core", version = "4.1.0" }
 numpy = "0.30"
 pyo3 = "0.30"
 rayon = "1.12"

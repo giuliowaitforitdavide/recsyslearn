@@ -102,7 +102,7 @@ ignore = [
 known-first-party = ["recsyslearn"]
 
 [tool.bumpversion]
-current_version = "4.0.0"
+current_version = "4.1.0"
 commit = true
 # The tag is created on `main` by the GitHub release, after the release pull request
 # is squash-merged: a tag made here would stay on a commit of the release branch.
