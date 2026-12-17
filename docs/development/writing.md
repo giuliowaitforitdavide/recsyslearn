@@ -43,6 +43,7 @@ same names and symbols.
   | normalized discounted cumulative gain | nDCG\@k (DCG\@k, IDCG\@k for its parts) |
   | mean average precision | MAP\@k (AP\@k for one user) |
   | precision | P\@k |
+  | recall | R\@k |
 
   A cutoff replaces `k` (`nDCG@10`); a table of results may use the column names the
   library returns (`ndcg`, `map`), which are identifiers, not prose.

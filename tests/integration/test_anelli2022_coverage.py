@@ -29,43 +29,12 @@ import functools
 import numpy as np
 import pandas as pd
 import pytest
-from paper_data import fetch
+from anelli2022 import FOLDS, LENGTH, most_popular, read
 
 from recsyslearn.beyond_accuracy import coverage
 from recsyslearn.errors import InvalidInputError
 
 pytestmark = pytest.mark.integration
-
-REPOSITORY = "sisinflab/Top-N-Recommendation-Algorithms-A-Quest-for-the-State-of-the-Art"
-COMMIT = "2e6645ed27fbfd7b84f02c50ab9dccc435b60b1a"
-FOLDS = range(5)
-LENGTH = 20
-
-
-def read(dataset: str, fold: int, split: str) -> pd.DataFrame:
-    path = fetch(REPOSITORY, COMMIT, f"data/{dataset}/splitting/{fold}/{split}.tsv")
-    return pd.read_csv(path, sep="\t", header=None, names=["user", "item", "rating", "timestamp"])
-
-
-def most_popular(
-    train: pd.DataFrame, users: np.ndarray, descending_ties: bool, length: int = LENGTH
-) -> pd.DataFrame:
-    """Top-``length`` most popular unseen items of every user."""
-    pairs = train.drop_duplicates(["user", "item"])
-    popularity = pairs["item"].value_counts()
-    ranking = (
-        popularity.rename("popularity")
-        .rename_axis("item")
-        .reset_index()
-        .sort_values(["popularity", "item"], ascending=[False, not descending_ties])["item"]
-        .to_numpy()
-    )
-    seen = pairs.groupby("user")["item"].agg(set)
-    rows = []
-    for user in users:
-        unseen = [item for item in ranking[: length + len(seen[user])] if item not in seen[user]]
-        rows += [(user, item, rank) for rank, item in enumerate(unseen[:length], 1)]
-    return pd.DataFrame(rows, columns=["user", "item", "rank"])
 
 
 @functools.cache

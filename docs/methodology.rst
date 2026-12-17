@@ -125,6 +125,110 @@ Choices:
   measures what the user could have received at :math:`k`, not what the recommender
   returned; a shorter list must not raise the score.
 
+:func:`recsyslearn.accuracy.precision`
+
+.. math::
+
+    P@k(u) = \frac{|L_u[1..\min(k, |L_u|)] \cap Rel_u|}{k}
+
+and :math:`P@k` is the mean of :math:`P@k(u)` over the users with at least one relevant
+item.
+
+* Precision at a cutoff: Section 2.1 of [McSherry2008]_ and Section 4.1 of [Tamm2021]_,
+  who find that it is the only metric that papers and libraries all understand in the
+  same way (abstract and Section 6), and that every library they tested returns the
+  same value for it (Section 4 and Table 1).
+
+Choices:
+
+* **Lists shorter than** :math:`k`. *Source:* [McSherry2008]_ (Section 2) assume that
+  the list has at least :math:`k` positions. *Choice:* the denominator stays :math:`k`,
+  and the missing positions are not relevant. *Why:* it is the printed formula,
+  :math:`\frac{1}{k} \sum_{i=1}^{k} rel(v_i)`, with the missing positions holding no
+  relevant item; dividing by :math:`\min(k, |L_u|)` would reward a recommender for
+  returning fewer items, and no published source defines it, so it is not offered.
+* **No cutoff.** *Source:* [McSherry2008]_ (Section 2.1) and [Tamm2021]_ (Section 4.1)
+  define precision only at a cutoff :math:`k`. *Choice:* with ``k=None`` the denominator
+  is :math:`|L_u|`. *Why:* without a cutoff the list is the retrieved set, and this is
+  its precision; ``k=None`` evaluates the whole list, as for nDCG and MAP.
+* **Users without relevant items.** *Source:* [Tamm2021]_ (Section 4) average "across
+  all the users" without saying which; their value is reproduced only over the users of
+  the test set, i.e. those with a relevant item (see `Validation against published
+  results`_). For these users the precision is defined, and is 0. *Choice:* they are
+  left out of the mean; if no user has a relevant item, the input is refused. *Why:*
+  every accuracy metric is then averaged over the same users, and the published value
+  is reproduced.
+* **Users with relevant items but no recommendations.** *Source:* not discussed.
+  *Choice:* they score 0, also without a cutoff, where the formula is 0/0. *Why:* an
+  empty list holds no relevant item; the rule is the same as for nDCG and MAP.
+* **Graded relevance.** *Source:* [McSherry2008]_ (Section 2) define precision for
+  binary relevance, :math:`rel(v) \in \{0, 1\}`. *Choice:* a pair whose ``rating`` is
+  positive is relevant, a rating of 0 is not, and a negative or non-finite rating is
+  refused. *Why:* it keeps the definition of the source; the rule is the same as for
+  MAP.
+* **Tied scores in a list shorter than** :math:`k`. *Source:* the tie-aware formula of
+  [McSherry2008]_ (Section 2.1) assumes that :math:`k` falls inside the list. *Choice:*
+  every tie lies within the cutoff and contributes all its relevant items. *Why:* it is
+  the formula with the missing positions treated as in the first choice; it is checked
+  against the mean over every order of the ties.
+
+:func:`recsyslearn.accuracy.recall`
+
+.. math::
+
+    R@k(u) = \frac{|L_u[1..\min(k, |L_u|)] \cap Rel_u|}{x_u}
+
+and :math:`R@k` is the mean of :math:`R@k(u)` over the users with at least one relevant
+item.
+
+* Recall at a cutoff, normalized by the number of relevant items: Section 2.2 of
+  [McSherry2008]_ and Section 4.1 of [Tamm2021]_, on which every library they tested
+  agrees.
+* Normalization: ``normalization="relevant"`` is :math:`x_u = |Rel_u|`.
+  ``"truncated"`` is :math:`x_u = \min(k, |Rel_u|)`, the definition of [Liang2018]_
+  (Section 4.2), "to have a maximum of 1"; [Tamm2021]_ (Section 5) note that it appears
+  in none of the other papers and libraries they examined. On the data of [Tamm2021]_
+  the choice changes Recall\@20 from 0.096 to 0.112, because 570 of the 2,733 users
+  have more than 20 relevant items (computed by us from the published files). Without a
+  cutoff the two options coincide.
+
+Choices:
+
+* **The default normalization.** *Source:* every library examined by [Tamm2021]_
+  (Section 4.1) divides by :math:`|Rel_u|`, and so does [McSherry2008]_ (Section 2.2);
+  only [Liang2018]_ (Section 4.2) divides by :math:`\min(k, |Rel_u|)`. *Choice:* the
+  default is ``"relevant"``. *Why:* recall, unlike MAP, has a definition that the
+  libraries share, and the default follows it. The default of MAP is ``"truncated"``,
+  because MAP has none (see above); both docstrings state the difference.
+* **The relevant items in the denominator.** *Source:* the result vector of
+  [McSherry2008]_ (Section 2) holds the judged results of a query; the lists here hold
+  only the recommended ones. *Choice:* :math:`|Rel_u|` counts every relevant item of
+  the ground truth, recommended or not. *Why:* otherwise a list that contains all of
+  its own relevant items would score 1 whatever it misses; the rule is the same as for
+  MAP, and it reproduces the value of [Tamm2021]_.
+* **Users without relevant items.** *Source:* R\@k is 0/0 for them. *Choice:* they are
+  left out of the mean; if no user has a relevant item, the input is refused. *Why:* an
+  undefined score cannot be averaged; the rule is the same as for nDCG, MAP and
+  precision.
+* **Users with relevant items but no recommendations.** *Source:* not discussed.
+  *Choice:* they score 0. *Why:* none of their relevant items is retrieved; the rule is
+  the same as for the other accuracy metrics.
+* **Lists shorter than** :math:`k`. *Source:* [McSherry2008]_ (Section 2) assume that
+  the list has at least :math:`k` positions. *Choice:* the missing positions add
+  nothing, and the denominator does not change: with ``"truncated"`` it stays
+  :math:`\min(k, |Rel_u|)`, not :math:`\min(|L_u|, |Rel_u|)`. *Why:* the denominator
+  measures what the user could have received at :math:`k`; a shorter list must not
+  raise the score.
+* **Graded relevance.** *Source:* [McSherry2008]_ (Section 2) define recall for binary
+  relevance. *Choice:* a pair whose ``rating`` is positive is relevant, a rating of 0 is
+  not, and a negative or non-finite rating is refused. *Why:* the rule is the same as
+  for MAP and precision.
+* **Tied scores in a list shorter than** :math:`k`. *Source:* the tie-aware formula of
+  [McSherry2008]_ (Section 2.2) assumes that :math:`k` falls inside the list. *Choice:*
+  every tie lies within the cutoff, as for precision. *Why:* the normalization does not
+  depend on the order of the ties; only the number of hits does, and it is checked
+  against the mean over every order of the ties.
+
 Order of the lists and tied scores
 ----------------------------------
 
@@ -166,6 +270,15 @@ counting as zero those after the cutoff. Without ties it is the usual sum.
   where :math:`V_i` is the group that holds position :math:`j`. For a group of one item
   :math:`\frac{r_i - 1}{n_i - 1}` is 0/0, but it multiplies :math:`j - t_i - 1 = 0`, and
   it is taken as 0. The result is checked against the mean over every order of the ties,
+  enumerated.
+* :func:`recsyslearn.accuracy.precision` and :func:`recsyslearn.accuracy.recall`: the
+  number of relevant items within the cutoff is a sum over positions with a weight of 1
+  at every position up to :math:`k`, so the formula above applies: the tie that the
+  cutoff falls in, :math:`V_c`, with :math:`n_c` items of which :math:`r_c` are
+  relevant, contributes :math:`(k - t_c) \, r_c / n_c`. This is the tie-aware precision
+  and recall of Sections 2.1 and 2.2 of [McSherry2008]_; the denominators do not depend
+  on the order. When the list is shorter than :math:`k`, every tie lies within the
+  cutoff. The result is checked against the mean over every order of the ties,
   enumerated.
 * Fairness: the exposure of an item becomes its *expected* exposure over the orders,
   which is how [Diaz2020]_ (Eq. 4) define the exposure of an item under a distribution
@@ -491,6 +604,27 @@ it. They download the data on first use and are run with ``pytest -m integration
        between two items that are not relevant, so the score and the order of the rows
        give the same value.
 
+   * - :func:`~recsyslearn.accuracy.precision`,
+       :func:`~recsyslearn.accuracy.recall`
+     - Precision\@20 and Recall\@20 of EASE on MovieLens-20m, Table 1 of [Tamm2021]_,
+       from the same files.
+     - The printed values, 0.058 and 0.096 (``"relevant"``), are reproduced, and so are
+       the unrounded values stored for the libraries, which all agree (0.057519 and
+       0.096321). The tie, within the cutoff, does not change them.
+   * - :func:`~recsyslearn.accuracy.precision`,
+       :func:`~recsyslearn.accuracy.recall`
+     - Precision and recall of the most-popular baseline on MovieLens 1M and Epinions
+       at 10 and 20, Tables 4 and 6 of [Anelli2022]_, from the 5 published folds.
+     - The 8 printed values are reproduced, with the order of equally popular items
+       assumed for the coverage above; the opposite order gives the same values. In the
+       block at 10 of Table 6 (Epinions) the columns "Pre" and "Rec" appear swapped: the
+       computed precision is 0.029 and the recall 0.036, printed the other way round.
+       The table supports the swap: for every algorithm but Random, the printed
+       precisions say that the hits grow from 10 to 20 by 0.9 to 1.4 times, the printed
+       recalls that they double; with the two columns at 10 swapped, both say 1.4 to
+       1.7 times. Random is left out because its values (0.001 and 0.002) are at the
+       limit of the rounding and support neither reading.
+
 No published result could be reproduced for the following functions.
 
 * :func:`~recsyslearn.beyond_accuracy.novelty`: [Zhou2010]_ prints values of exactly this
@@ -522,6 +656,11 @@ No published result could be reproduced for the following functions.
   that [Tamm2021]_ (Section 4.4) show differs from the average precision; the definition
   above gives 0.039 (``"relevant"``) and 0.081 (``"truncated"``) on MovieLens 1M at 10.
   [FerrariDacrema2021]_ print no MAP for the baselines whose data are public.
+* :func:`~recsyslearn.accuracy.recall` with ``normalization="truncated"``: [Liang2018]_
+  print Recall\@20 and Recall\@50 of Mult-VAE, but neither the trained model nor its
+  rankings are published, and no other source found publishes both data and a value of
+  this variant. It is checked against hand-worked values and the reference
+  implementation.
 * :func:`~recsyslearn.fairness.entropy`: no paper with public data prints it. It is
   covered indirectly: with a uniform target, the divergence reproduced above equals
   :math:`\log_2 n - H`.
@@ -582,6 +721,9 @@ References
    KDD 2020. https://doi.org/10.1145/3394486.3403226
 .. [Li2021] Y. Li, H. Chen, Z. Fu, Y. Ge, Y. Zhang. *User-oriented fairness in
    recommendation*. WWW 2021. https://arxiv.org/abs/2104.10671
+.. [Liang2018] D. Liang, R. G. Krishnan, M. D. Hoffman, T. Jebara. *Variational
+   autoencoders for collaborative filtering*. WWW 2018.
+   https://doi.org/10.1145/3178876.3186150
 .. [McSherry2008] F. McSherry, M. Najork. *Computing information retrieval performance
    measures efficiently in the presence of tied scores*. ECIR 2008.
    https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ecir2008.pdf

@@ -1,10 +1,10 @@
-"""Ranking accuracy: nDCG@k on implicit and explicit feedback, and MAP@k."""
+"""Ranking accuracy: nDCG@k, MAP@k, P@k and R@k on held-out interactions."""
 
 import numpy as np
 import pandas as pd
 
 from recsyslearn import accuracy
-from recsyslearn.accuracy import ndcg
+from recsyslearn.accuracy import ndcg, precision, recall
 
 # Top-10 lists of a model for 943 users (user, item, rank) and one held-out
 # interaction per user (user, item): implicit feedback.
@@ -72,3 +72,20 @@ for gain in ("linear", "exponential"):
 for normalization in ("truncated", "relevant"):
     value = accuracy.map(top_k, rated, k=1, normalization=normalization)
     print(f"MAP@1, {normalization:<9} normalization: {value:.4f}")
+
+# Precision and recall ignore the order within the first k items. With the
+# single held-out item per user of the files, R@k is the share of users whose
+# item is in their top k, and P@k is at most 1/k.
+for k in (1, 5, 10):
+    p_at_k = precision(top_k, test, k=k)
+    r_at_k = recall(top_k, test, k=k)
+    print(f"P@{k}: {p_at_k:.4f}   R@{k}: {r_at_k:.4f}")
+
+# Recall divides by the number of relevant items by default, the definition
+# that libraries share. Dividing by min(k, number of relevant items) instead
+# (Liang et al., 2018) lets a perfect list reach 1: on the ratings above,
+# most users have two relevant items, and at k = 1 the first item of every
+# list is one of them.
+for normalization in ("relevant", "truncated"):
+    value = recall(top_k, rated, k=1, normalization=normalization)
+    print(f"R@1, {normalization:<9} normalization: {value:.4f}")

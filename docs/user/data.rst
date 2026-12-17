@@ -99,6 +99,10 @@ them do. Their relative order is then unknown, and recsyslearn does not choose o
 * :func:`~recsyslearn.accuracy.map` also returns the value expected over the orders,
   computed exactly with the formula McSherry & Najork (2008) give for the average
   precision;
+* :func:`~recsyslearn.accuracy.precision` and :func:`~recsyslearn.accuracy.recall` do
+  the same as nDCG, which gives the formulas McSherry & Najork (2008) state for them: a
+  tied item across the cutoff counts as a hit with the probability that it falls within
+  it;
 * :func:`~recsyslearn.beyond_accuracy.novelty` does the same as nDCG. No paper treats
   ties for novelty: recsyslearn applies the formula of the nDCG to it, because novelty
   is a sum over positions too;

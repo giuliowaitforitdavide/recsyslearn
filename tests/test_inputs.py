@@ -26,6 +26,8 @@ def results(recommendations, truth, groups):
         fairness.mutual_information(recommendations, item_groups=groups),
         *segmentation.popularity(truth)["popularity"],
         accuracy.map(recommendations, truth),
+        accuracy.precision(recommendations, truth, k=1),
+        accuracy.recall(recommendations, truth, k=1),
     ]
 
 
@@ -76,6 +78,8 @@ def test_results_do_not_depend_on_the_order_of_the_rows(random_data):
         return [
             accuracy.ndcg(recommendations, truth),
             accuracy.map(recommendations, truth, k=5),
+            accuracy.precision(recommendations, truth, k=5),
+            accuracy.recall(recommendations, truth, k=5, normalization="truncated"),
             beyond_accuracy.novelty(recommendations, tables["interactions"]),
             *fairness.group_distribution(recommendations, items),
             fairness.entropy(recommendations, users, ground_truth=truth),
@@ -99,6 +103,8 @@ def test_results_with_tied_scores_do_not_depend_on_the_order_of_the_rows(tied_da
         return [
             accuracy.ndcg(recommendations, tables["ground_truth"], k=3),
             accuracy.map(recommendations, tables["ground_truth"], k=3),
+            accuracy.precision(recommendations, tables["ground_truth"], k=3),
+            accuracy.recall(recommendations, tables["ground_truth"], k=3),
             beyond_accuracy.novelty(recommendations, tables["interactions"], k=3),
             *fairness.group_distribution(recommendations, items, k=3),
             fairness.mutual_information(recommendations, item_groups=items, k=3),
@@ -121,6 +127,12 @@ def test_scores_of_any_numeric_type():
     expected = accuracy.map(RECOMMENDATIONS, TRUTH)
     for dtype in ("int8", "uint16", "Int64", "float32", "float64", "Float64"):
         assert accuracy.map(scored.astype({"score": dtype}), TRUTH) == expected
+    expected = accuracy.precision(RECOMMENDATIONS, TRUTH, k=1)
+    for dtype in ("int8", "uint16", "Int64", "float32", "float64", "Float64"):
+        assert accuracy.precision(scored.astype({"score": dtype}), TRUTH, k=1) == expected
+    expected = accuracy.recall(RECOMMENDATIONS, TRUTH, k=1)
+    for dtype in ("int8", "uint16", "Int64", "float32", "float64", "Float64"):
+        assert accuracy.recall(scored.astype({"score": dtype}), TRUTH, k=1) == expected
 
 
 @pytest.mark.parametrize(

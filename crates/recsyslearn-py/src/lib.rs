@@ -185,6 +185,38 @@ mod _core {
         Ok(scores.into_pyarray(py))
     }
 
+    /// P@k of every user (NaN where the user has no relevant item).
+    #[pyfunction]
+    #[pyo3(signature = (lists, truth, k))]
+    fn precision<'py>(
+        py: Python<'py>,
+        lists: &Bound<'py, RankedLists>,
+        truth: &Bound<'py, GroundTruth>,
+        k: Option<usize>,
+    ) -> PyResult<Bound<'py, PyArray1<f64>>> {
+        let (lists, truth) = (&lists.get().0, &truth.get().0);
+        let scores = run(py, || core::accuracy::precision(lists, truth, k))?;
+        Ok(scores.into_pyarray(py))
+    }
+
+    /// R@k of every user (NaN where the user has no relevant item).
+    #[pyfunction]
+    #[pyo3(signature = (lists, truth, k, normalization))]
+    fn recall<'py>(
+        py: Python<'py>,
+        lists: &Bound<'py, RankedLists>,
+        truth: &Bound<'py, GroundTruth>,
+        k: Option<usize>,
+        normalization: &str,
+    ) -> PyResult<Bound<'py, PyArray1<f64>>> {
+        let normalization = parse_normalization(py, normalization)?;
+        let (lists, truth) = (&lists.get().0, &truth.get().0);
+        let scores = run(py, || {
+            core::accuracy::recall(lists, truth, k, normalization)
+        })?;
+        Ok(scores.into_pyarray(py))
+    }
+
     /// Mean of the per-user scores that are defined (not NaN); `None` without any.
     #[pyfunction]
     fn mean_over_users(py: Python<'_>, scores: PyReadonlyArray1<'_, f64>) -> PyResult<Option<f64>> {

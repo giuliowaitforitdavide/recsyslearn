@@ -1,4 +1,5 @@
-//! Accuracy of the ranking: normalized discounted cumulative gain and average precision.
+//! Accuracy of the ranking: normalized discounted cumulative gain, average precision,
+//! precision and recall.
 //!
 //! # Normalized discounted cumulative gain
 //!
@@ -35,6 +36,35 @@
 //! ([`Normalization::Relevant`]). Relevance is binary: the grade of a pair only says
 //! whether it is positive. The metric is undefined (`NaN`) for users without relevant
 //! items.
+//!
+//! # Precision
+//!
+//! For a user `u` with recommendation list `L_u` and relevant items `Rel_u`
+//! (`McSherry` & Najork 2008, Section 2.1; Tamm et al. 2021, Section 4.1),
+//!
+//! ```text
+//! P@k(u) = |L_u[1..min(k, |L_u|)] ∩ Rel_u| / k
+//! ```
+//!
+//! and, without a cutoff, the denominator is `|L_u|`. Positions missing from a list
+//! shorter than `k` are not relevant. Relevance is binary, as for the average precision.
+//! The metric is left undefined (`NaN`) for users without relevant items, so that every
+//! accuracy metric is averaged over the same users.
+//!
+//! # Recall
+//!
+//! For a user `u` with recommendation list `L_u` and relevant items `Rel_u`
+//! (`McSherry` & Najork 2008, Section 2.2; Tamm et al. 2021, Section 4.1; Liang et al.
+//! 2018, Section 4.2),
+//!
+//! ```text
+//! R@k(u) = |L_u[1..min(k, |L_u|)] ∩ Rel_u| / x_u
+//! ```
+//!
+//! with `x_u = |Rel_u|` ([`Normalization::Relevant`]) or `x_u = min(k, |Rel_u|)`
+//! ([`Normalization::Truncated`]). `|Rel_u|` counts every relevant item of the ground
+//! truth, recommended or not. The metric is undefined (`NaN`) for users without relevant
+//! items.
 
 use rayon::prelude::*;
 
@@ -62,18 +92,24 @@ impl Gain {
     }
 }
 
-/// What the sum of the precisions at the hits is divided by, in the average precision.
+/// What the average precision and the recall divide by: the number of relevant items,
+/// or that number truncated at the cutoff.
 ///
-/// Both make a perfect list score 1 without a cutoff. Tamm et al. (2021, Section 4.4)
-/// show that libraries also divide by `k`, which penalizes users with fewer than `k`
-/// relevant items; no paper defines it as the average precision, and it is not offered.
+/// Both make a perfect list score 1 without a cutoff. For the average precision, Tamm
+/// et al. (2021, Section 4.4) show that libraries also divide by `k`, which penalizes
+/// users with fewer than `k` relevant items; no paper defines it as the average
+/// precision, and it is not offered. The default is the one of the average precision;
+/// the Python API of the recall defaults to [`Normalization::Relevant`], the definition
+/// that every library examined by Tamm et al. (2021, Section 4.1) shares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Normalization {
-    /// `min(k, |Rel_u|)`: a perfect list scores 1 at every cutoff, as with nDCG@k.
+    /// `min(k, |Rel_u|)`: a perfect list scores 1 at every cutoff, as with nDCG@k. For
+    /// the recall, the definition of Liang et al. (2018, Section 4.2).
     #[default]
     Truncated,
     /// `|Rel_u|`, the definition of `McSherry` & Najork (2008), which Tamm et al. call
-    /// the original one: relevant items beyond the cutoff lower the score.
+    /// the original one for the average precision and find in every library for the
+    /// recall: relevant items beyond the cutoff lower the score.
     Relevant,
 }
 
@@ -198,11 +234,7 @@ pub fn average_precision(
     let scores = (0..lists.n_users())
         .into_par_iter()
         .map(|user| {
-            let relevant = truth
-                .relevances(user)
-                .iter()
-                .filter(|&&relevance| relevance > 0.0)
-                .count();
+            let relevant = relevant_count(truth, user);
             if relevant == 0 {
                 return f64::NAN;
             }
@@ -238,6 +270,113 @@ pub fn average_precision(
         })
         .collect();
     Ok(scores)
+}
+
+/// P@k of every user; `NaN` for users without relevant items.
+///
+/// The denominator is `k`, also for a list shorter than `k`, whose missing positions
+/// are not relevant; with `k = None` it is the length of the list, and an empty list
+/// scores 0. A pair of the ground truth is relevant when its relevance is positive.
+/// With tied scores the result is the mean of P@k over all the orders of the tied
+/// items (`McSherry` & Najork 2008, Section 2.1): the number of hits is a sum of a unit
+/// weight per position, so [`RankedLists::weighted`] gives every item of the group that
+/// the cutoff falls in its probability of being within it.
+///
+/// # Errors
+///
+/// Fails when `k` is zero or the two inputs do not describe the same number of users.
+pub fn precision(lists: &RankedLists, truth: &GroundTruth, k: Option<usize>) -> Result<Vec<f64>> {
+    check_arguments(lists, truth, k)?;
+    let ones = unit_weights(lists, k);
+    let scores = (0..lists.n_users())
+        .into_par_iter()
+        .map(|user| {
+            if relevant_count(truth, user) == 0 {
+                return f64::NAN;
+            }
+            let denominator = k.unwrap_or_else(|| lists.top(user, None).len());
+            if denominator == 0 {
+                // No cutoff and no recommendation: 0/0, taken as 0 since an empty list
+                // holds no relevant item.
+                return 0.0;
+            }
+            expected_hits(lists, truth, user, k, &ones) / denominator as f64
+        })
+        .collect();
+    Ok(scores)
+}
+
+/// R@k of every user; `NaN` for users without relevant items.
+///
+/// `k = None` evaluates the lists in full, and the two normalizations then coincide. The
+/// denominator counts every relevant item of the ground truth, recommended or not, and
+/// does not depend on the length of the list: positions missing from a list shorter
+/// than `k` add nothing. A pair of the ground truth is relevant when its relevance is
+/// positive. With tied scores the result is the mean of R@k over all the orders of the
+/// tied items (`McSherry` & Najork 2008, Section 2.2): the denominator does not depend
+/// on the order, and the numerator is the expected number of hits, as for [`precision`].
+///
+/// # Errors
+///
+/// Fails when `k` is zero or the two inputs do not describe the same number of users.
+pub fn recall(
+    lists: &RankedLists,
+    truth: &GroundTruth,
+    k: Option<usize>,
+    normalization: Normalization,
+) -> Result<Vec<f64>> {
+    check_arguments(lists, truth, k)?;
+    let ones = unit_weights(lists, k);
+    let scores = (0..lists.n_users())
+        .into_par_iter()
+        .map(|user| {
+            let relevant = relevant_count(truth, user);
+            if relevant == 0 {
+                return f64::NAN;
+            }
+            let denominator = match normalization {
+                Normalization::Truncated => k.map_or(relevant, |k| k.min(relevant)),
+                Normalization::Relevant => relevant,
+            };
+            expected_hits(lists, truth, user, k, &ones) / denominator as f64
+        })
+        .collect();
+    Ok(scores)
+}
+
+/// A weight of 1 for every position up to the cutoff, or up to the longest list.
+fn unit_weights(lists: &RankedLists, k: Option<usize>) -> Vec<f64> {
+    let longest = lists.max_len();
+    vec![1.0; k.map_or(longest, |k| k.min(longest))]
+}
+
+/// Number of relevant items of `user` in the ground truth.
+fn relevant_count(truth: &GroundTruth, user: usize) -> usize {
+    truth
+        .relevances(user)
+        .iter()
+        .filter(|&&relevance| relevance > 0.0)
+        .count()
+}
+
+/// Expected number of relevant items among the first `k` of `user`, over the orders of
+/// the tied items; `ones` holds [`unit_weights`].
+fn expected_hits(
+    lists: &RankedLists,
+    truth: &GroundTruth,
+    user: usize,
+    k: Option<usize>,
+    ones: &[f64],
+) -> f64 {
+    let hits: f64 = lists
+        .weighted(user, k, ones)
+        .filter(|&(item, _)| truth.relevance(user, item) > 0.0)
+        .map(|(_, weight)| weight)
+        .sum();
+    // The sum of no terms is -0.0 in Rust (the IEEE 754 identity of addition), which
+    // has its sign bit set and prints as "-0.0"; -0.0 + 0.0 is +0.0, and every other
+    // value is unchanged by the addition.
+    hits + 0.0
 }
 
 /// Checks shared by the accuracy metrics.
@@ -634,6 +773,228 @@ mod tests {
         let other = GroundTruth::new(&[1], &[0], None, 2).unwrap();
         assert_fails!(
             ndcg(&lists, &other, None, Gain::Linear),
+            "describe 1 users but the ground truth describes 2"
+        );
+    }
+
+    /// Ground truth {a, c, f} and list [a, b, c, d, e] (codes 0..=5): hits a and c
+    /// (example of issue #118).
+    #[test]
+    fn precision_matches_the_formula() {
+        let (lists, truth) = single_user(&[0, 1, 2, 3, 4], &[0, 2, 5], None);
+        for (k, expected) in [
+            (Some(5), 2.0 / 5.0),
+            (Some(2), 1.0 / 2.0),
+            (Some(1), 1.0 / 1.0),
+            // Without a cutoff the denominator is the length of the list.
+            (None, 2.0 / 5.0),
+        ] {
+            let score = precision(&lists, &truth, k).unwrap()[0];
+            assert!(close(score, expected), "k={k:?}: {score} != {expected}");
+        }
+    }
+
+    #[test]
+    fn precision_keeps_k_in_the_denominator_of_short_lists() {
+        // A list of five with two hits, cut at 10: the five missing positions are not
+        // relevant (McSherry & Najork 2008, Section 2.1, with k beyond the list).
+        let (lists, truth) = single_user(&[0, 1, 2, 3, 4], &[0, 2, 5], None);
+        let score = precision(&lists, &truth, Some(10)).unwrap()[0];
+        assert!(close(score, 2.0 / 10.0));
+    }
+
+    #[test]
+    fn precision_scores_users_independently() {
+        // user 0: list [7, 8], relevant {8}; user 1: no relevant item; user 2: a
+        // relevant item but no list.
+        let lists = RankedLists::new(&[0, 0, 1, 1], &[7, 8, 1, 2], None, 3).unwrap();
+        let truth = GroundTruth::new(&[0, 2], &[8, 5], None, 3).unwrap();
+        let scores = precision(&lists, &truth, Some(5)).unwrap();
+        assert!(close(scores[0], 1.0 / 5.0));
+        assert!(scores[1].is_nan());
+        assert!(scores[2] == 0.0 && scores[2].is_sign_positive());
+        // Without a cutoff the empty list of user 2 is 0/0, taken as 0.
+        let scores = precision(&lists, &truth, None).unwrap();
+        assert!(close(scores[0], 1.0 / 2.0));
+        assert!(scores[1].is_nan());
+        assert!(scores[2] == 0.0 && scores[2].is_sign_positive());
+    }
+
+    #[test]
+    fn precision_ignores_items_of_zero_relevance() {
+        // b has relevance 0: only a is relevant.
+        let (lists, truth) = single_user(&[1, 0], &[0, 1], Some(&[2.0, 0.0]));
+        assert!(close(
+            precision(&lists, &truth, None).unwrap()[0],
+            1.0 / 2.0
+        ));
+        let (lists, truth) = single_user(&[0], &[0], Some(&[0.0]));
+        assert!(precision(&lists, &truth, None).unwrap()[0].is_nan());
+    }
+
+    /// `McSherry` & Najork 2008, Section 2.1: the group of ties that straddles the
+    /// cutoff contributes its expected number of relevant items within the cutoff,
+    /// checked against the orders of the tie enumerated by hand.
+    #[test]
+    fn precision_with_tied_scores_is_the_mean_over_the_orders() {
+        // a and b tied at the top, only a relevant.
+        let lists = RankedLists::from_scores(&[0; 2], &[0, 1], &[1.0, 1.0], 1).unwrap();
+        let truth = GroundTruth::new(&[0], &[0], None, 1).unwrap();
+        for (k, expected) in [
+            (Some(1), 1.0 / 2.0),
+            (Some(2), 1.0 / 2.0),
+            (None, 1.0 / 2.0),
+        ] {
+            let score = precision(&lists, &truth, k).unwrap()[0];
+            assert!(close(score, expected), "k={k:?}");
+        }
+
+        // Item 0 (score 3), items 1, 2, 3 tied (score 2), item 4 (score 1); relevant
+        // {1, 2, 4}. The non-relevant item of the tie is at position 2, 3 or 4 in a
+        // third of the orders each.
+        let scores = [3.0, 2.0, 2.0, 2.0, 1.0];
+        let lists = RankedLists::from_scores(&[0; 5], &[0, 1, 2, 3, 4], &scores, 1).unwrap();
+        let truth = GroundTruth::new(&[0; 3], &[1, 2, 4], None, 1).unwrap();
+        // Cutoff 2: one slot of the tie; a hit unless item 3 takes it.
+        let score = precision(&lists, &truth, Some(2)).unwrap()[0];
+        assert!(close(score, (2.0 / 3.0) / 2.0));
+        // Cutoff 3: two slots; two hits when item 3 is at position 4, one otherwise.
+        let expected = (2.0 + 1.0 + 1.0) / 3.0 / 3.0;
+        let score = precision(&lists, &truth, Some(3)).unwrap()[0];
+        assert!(close(score, expected));
+        assert!(close(score, (2.0 * 2.0 / 3.0) / 3.0));
+        // Cutoffs at the end of a group do not depend on the order.
+        assert!(close(
+            precision(&lists, &truth, Some(4)).unwrap()[0],
+            2.0 / 4.0
+        ));
+        assert!(close(
+            precision(&lists, &truth, Some(5)).unwrap()[0],
+            3.0 / 5.0
+        ));
+        assert!(close(
+            precision(&lists, &truth, Some(8)).unwrap()[0],
+            3.0 / 8.0
+        ));
+    }
+
+    #[test]
+    fn precision_rejects_invalid_arguments() {
+        let (lists, truth) = single_user(&[0], &[0], None);
+        assert_fails!(
+            precision(&lists, &truth, Some(0)),
+            "k must be a positive integer"
+        );
+        let other = GroundTruth::new(&[1], &[0], None, 2).unwrap();
+        assert_fails!(
+            precision(&lists, &other, None),
+            "describe 1 users but the ground truth describes 2"
+        );
+    }
+
+    /// Ground truth {a, c, f} and list [a, b, c, d, e] (codes 0..=5): hits a and c
+    /// (example of issue #119).
+    #[test]
+    fn recall_matches_the_formula() {
+        let (lists, truth) = single_user(&[0, 1, 2, 3, 4], &[0, 2, 5], None);
+        for normalization in [Normalization::Truncated, Normalization::Relevant] {
+            for k in [Some(5), Some(10), None] {
+                // min(5, 3) = |Rel_u| = 3.
+                let score = recall(&lists, &truth, k, normalization).unwrap()[0];
+                assert!(close(score, 2.0 / 3.0), "{normalization:?} k={k:?}");
+            }
+        }
+        // Cutoff 2: one hit; |Rel_u| = 3 but min(2, 3) = 2.
+        let relevant = recall(&lists, &truth, Some(2), Normalization::Relevant).unwrap();
+        assert!(close(relevant[0], 1.0 / 3.0));
+        let truncated = recall(&lists, &truth, Some(2), Normalization::Truncated).unwrap();
+        assert!(close(truncated[0], 1.0 / 2.0));
+    }
+
+    #[test]
+    fn recall_counts_relevant_items_that_are_not_recommended() {
+        // Two relevant items, one of them never recommended: half of them are found.
+        let (lists, truth) = single_user(&[0, 1], &[0, 9], None);
+        let score = recall(&lists, &truth, None, Normalization::Relevant).unwrap()[0];
+        assert!(close(score, 1.0 / 2.0));
+    }
+
+    #[test]
+    fn recall_keeps_its_denominator_for_short_lists() {
+        // A list of two with one hit, four relevant items, cutoff 5: the truncated
+        // denominator is min(5, 4) = 4, not min(2, 4).
+        let (lists, truth) = single_user(&[7, 1], &[1, 2, 3, 4], None);
+        for normalization in [Normalization::Truncated, Normalization::Relevant] {
+            let score = recall(&lists, &truth, Some(5), normalization).unwrap()[0];
+            assert!(close(score, 1.0 / 4.0), "{normalization:?}");
+        }
+    }
+
+    #[test]
+    fn recall_scores_users_independently() {
+        // user 0: list [7, 8], relevant {8}; user 1: no relevant item; user 2: a
+        // relevant item but no list.
+        let lists = RankedLists::new(&[0, 0, 1, 1], &[7, 8, 1, 2], None, 3).unwrap();
+        let truth = GroundTruth::new(&[0, 2], &[8, 5], None, 3).unwrap();
+        for k in [Some(5), None] {
+            let scores = recall(&lists, &truth, k, Normalization::Relevant).unwrap();
+            assert!(close(scores[0], 1.0));
+            assert!(scores[1].is_nan());
+            assert!(scores[2] == 0.0 && scores[2].is_sign_positive());
+        }
+    }
+
+    #[test]
+    fn recall_ignores_items_of_zero_relevance() {
+        // b has relevance 0: only a is relevant, and it is found.
+        let (lists, truth) = single_user(&[1, 0], &[0, 1], Some(&[2.0, 0.0]));
+        let score = recall(&lists, &truth, None, Normalization::Relevant).unwrap()[0];
+        assert!(close(score, 1.0));
+        let (lists, truth) = single_user(&[0], &[0], Some(&[0.0]));
+        let score = recall(&lists, &truth, None, Normalization::Truncated).unwrap()[0];
+        assert!(score.is_nan());
+    }
+
+    /// `McSherry` & Najork 2008, Section 2.2, checked against the orders of the tie
+    /// enumerated by hand.
+    #[test]
+    fn recall_with_tied_scores_is_the_mean_over_the_orders() {
+        // a and b tied at the top, only a relevant.
+        let lists = RankedLists::from_scores(&[0; 2], &[0, 1], &[1.0, 1.0], 1).unwrap();
+        let truth = GroundTruth::new(&[0], &[0], None, 1).unwrap();
+        for (k, expected) in [
+            (Some(1), 1.0 / 2.0),
+            (Some(2), 1.0),
+            (Some(4), 1.0),
+            (None, 1.0),
+        ] {
+            let score = recall(&lists, &truth, k, Normalization::Relevant).unwrap()[0];
+            assert!(close(score, expected), "k={k:?}");
+        }
+
+        // Item 0 (score 3), items 1, 2, 3 tied (score 2), item 4 (score 1); relevant
+        // {1, 2, 4}. Cutoff 3: two hits when item 3 is at position 4, one otherwise.
+        let scores = [3.0, 2.0, 2.0, 2.0, 1.0];
+        let lists = RankedLists::from_scores(&[0; 5], &[0, 1, 2, 3, 4], &scores, 1).unwrap();
+        let truth = GroundTruth::new(&[0; 3], &[1, 2, 4], None, 1).unwrap();
+        let hits = (2.0 + 1.0 + 1.0) / 3.0;
+        let score = recall(&lists, &truth, Some(3), Normalization::Relevant).unwrap()[0];
+        assert!(close(score, hits / 3.0));
+        // Cutoff 2: one slot of the tie; min(2, 3) = 2.
+        let score = recall(&lists, &truth, Some(2), Normalization::Truncated).unwrap()[0];
+        assert!(close(score, (2.0 / 3.0) / 2.0));
+    }
+
+    #[test]
+    fn recall_rejects_invalid_arguments() {
+        let (lists, truth) = single_user(&[0], &[0], None);
+        assert_fails!(
+            recall(&lists, &truth, Some(0), Normalization::Relevant),
+            "k must be a positive integer"
+        );
+        let other = GroundTruth::new(&[1], &[0], None, 2).unwrap();
+        assert_fails!(
+            recall(&lists, &other, None, Normalization::Truncated),
             "describe 1 users but the ground truth describes 2"
         );
     }

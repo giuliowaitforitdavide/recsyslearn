@@ -86,6 +86,8 @@ Accuracy
 * **nDCG\@k**, with linear or exponential gain and binary or graded relevance.
 * **MAP\@k**, the mean average precision, with the two normalizations found in the
   literature.
+* **P\@k** and **R\@k**, precision and recall, with the recall divided by the number of
+  relevant items or by that number truncated at the cutoff.
 
 Beyond accuracy
 ^^^^^^^^^^^^^^^

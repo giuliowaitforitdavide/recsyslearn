@@ -1,6 +1,8 @@
 """nDCG@k against the formulas of Järvelin & Kekäläinen (2002), Burges et al. (2005)
 and Krichene & Rendle (2020, Eq. 8); MAP@k against those of McSherry & Najork (2008,
-Section 2.4) and Tamm et al. (2021, Section 4.4)."""
+Section 2.4) and Tamm et al. (2021, Section 4.4); P@k and R@k against McSherry &
+Najork (2008, Sections 2.1 and 2.2), Tamm et al. (2021, Section 4.1) and Liang et al.
+(2018, Section 4.2)."""
 
 from __future__ import annotations
 
@@ -12,9 +14,11 @@ from conftest import frame
 from reference import average_precision as reference_average_precision
 from reference import lists_from_rows
 from reference import ndcg as reference_ndcg
+from reference import precision as reference_precision
+from reference import recall as reference_recall
 
 from recsyslearn.accuracy import map as mean_average_precision
-from recsyslearn.accuracy import ndcg
+from recsyslearn.accuracy import ndcg, precision, recall
 from recsyslearn.errors import InvalidInputError, MissingColumnsError
 
 
@@ -596,4 +600,360 @@ def test_map_agrees_with_the_average_over_every_order_of_the_ties(tied_data, k, 
     actual = mean_average_precision(
         recommendations, truth, k=k, normalization=normalization, per_user=True
     )
+    assert actual.to_dict() == pytest.approx(expected, rel=1e-12)
+
+
+class TestPrecision:
+    """The example of issue #118. Ground truth: u1 -> {a, c, f}, u2 -> {y}, u3 -> {}
+    (only a pair of relevance 0). Lists: u1 -> a, b, c, d, e; u2 -> x, y; u3 -> p, q."""
+
+    recommendations = frame(
+        recommend("u1", "abcde") + recommend("u2", "xy") + recommend("u3", "pq"),
+        ["user", "item", "rank"],
+    )
+    truth = frame(
+        [("u1", "a", 1.0), ("u1", "c", 1.0), ("u1", "f", 1.0), ("u2", "y", 1.0), ("u3", "p", 0.0)],
+        ["user", "item", "rating"],
+    )
+
+    @pytest.mark.parametrize(
+        ("k", "user1", "user2"),
+        [
+            # u1: hits a and c; u2: hit y.
+            (5, 2 / 5, 1 / 5),
+            (2, 1 / 2, 1 / 2),
+            # Without a cutoff each list is divided by its own length.
+            (None, 2 / 5, 1 / 2),
+        ],
+    )
+    def test_worked_example(self, k, user1, user2):
+        scores = precision(self.recommendations, self.truth, k=k, per_user=True)
+        assert scores.to_dict() == pytest.approx({"u1": user1, "u2": user2})
+        value = precision(self.recommendations, self.truth, k=k)
+        assert value == pytest.approx((user1 + user2) / 2)
+
+    def test_worked_example_values(self):
+        assert precision(self.recommendations, self.truth, k=5) == pytest.approx(3 / 10)
+        assert precision(self.recommendations, self.truth, k=2) == pytest.approx(1 / 2)
+        assert precision(self.recommendations, self.truth) == pytest.approx(9 / 20)
+
+    def test_short_list_keeps_k_in_the_denominator(self):
+        # Choice 1 of #118: u2 has a list of 2 with one hit, so P@5 = 1/5, not 1/2.
+        scores = precision(self.recommendations, self.truth, k=5, per_user=True)
+        assert scores["u2"] == pytest.approx(1 / 5)
+        scores = precision(self.recommendations, self.truth, k=50, per_user=True)
+        assert scores["u1"] == pytest.approx(2 / 50)
+
+    def test_without_cutoff_divides_by_the_list_length(self):
+        # Choice 2 of #118.
+        scores = precision(self.recommendations, self.truth, per_user=True)
+        assert scores.to_dict() == pytest.approx({"u1": 2 / 5, "u2": 1 / 2})
+
+    def test_users_without_relevant_items_are_left_out(self):
+        # Choice 3 of #118: P@k of u3 would be 0, but u3 is not averaged.
+        scores = precision(self.recommendations, self.truth, k=5, per_user=True)
+        assert "u3" not in scores.index
+        assert precision(self.recommendations, self.truth, k=5) == pytest.approx(
+            (2 / 5 + 1 / 5) / 2
+        )
+
+    @pytest.mark.parametrize("k", [5, None])
+    def test_users_with_relevant_items_but_no_list_score_zero(self, k):
+        # Choice 4 of #118: also without a cutoff, where the formula is 0/0.
+        truth = pd.concat([self.truth, frame([("u4", "a", 2.0)], ["user", "item", "rating"])])
+        scores = precision(self.recommendations, truth, k=k, per_user=True)
+        assert scores["u4"] == 0.0
+        assert math.copysign(1.0, scores["u4"]) == 1.0
+
+    def test_graded_relevance_is_binarized(self):
+        # Choice 5 of #118: any positive rating is relevant, a rating of 0 is not.
+        rated = self.truth.assign(rating=[5.0, 0.5, 3.0, 2.0, 0.0])
+        assert precision(self.recommendations, rated, k=5) == pytest.approx(3 / 10)
+        unrated = self.truth.assign(rating=[5.0, 0.0, 3.0, 2.0, 0.0])
+        scores = precision(self.recommendations, unrated, k=5, per_user=True)
+        assert scores["u1"] == pytest.approx(1 / 5)
+
+    def test_tied_scores_give_the_mean_over_the_orders(self):
+        # McSherry & Najork (2008, Section 2.1): a and b tied at the top, only a is
+        # relevant; the orders (a, b) and (b, a) have P@1 of 1 and 0.
+        scored = frame([("u", "a", 1.0), ("u", "b", 1.0)], ["user", "item", "score"])
+        truth = frame([("u", "a")], ["user", "item"])
+        assert precision(scored, truth, k=1) == pytest.approx((1 + 0) / 2)
+        assert precision(scored, truth, k=2) == pytest.approx(1 / 2)
+        assert precision(scored, truth) == pytest.approx(1 / 2)
+
+    def test_tied_scores_in_a_list_shorter_than_k(self):
+        # Choice 6 of #118: every group lies within the cutoff.
+        scored = frame([("u", "a", 1.0), ("u", "b", 1.0)], ["user", "item", "score"])
+        truth = frame([("u", "a")], ["user", "item"])
+        assert precision(scored, truth, k=4) == pytest.approx(1 / 4)
+
+    def test_per_user_series(self):
+        scores = precision(self.recommendations, self.truth, per_user=True)
+        assert isinstance(scores, pd.Series)
+        assert scores.index.name == "user"
+        assert scores.name == "precision"
+
+    def test_inputs_are_not_modified(self):
+        recommendations, truth = self.recommendations.copy(), self.truth.copy()
+        precision(self.recommendations, self.truth, k=2, per_user=True)
+        pd.testing.assert_frame_equal(self.recommendations, recommendations)
+        pd.testing.assert_frame_equal(self.truth, truth)
+
+
+class TestPrecisionErrors:
+    truth = frame([("u", "b")], ["user", "item"])
+
+    def test_missing_columns(self):
+        with pytest.raises(MissingColumnsError):
+            precision(RECOMMENDATIONS[["user", "rank"]], self.truth)
+        with pytest.raises(MissingColumnsError):
+            precision(RECOMMENDATIONS, self.truth[["item"]])
+
+    def test_not_a_dataframe(self):
+        with pytest.raises(TypeError):
+            precision(RECOMMENDATIONS.to_dict(), self.truth)
+
+    @pytest.mark.parametrize("k", [0, -1, 2.5, "3", True])
+    def test_invalid_k(self, k):
+        with pytest.raises(InvalidInputError, match="k must be a positive integer"):
+            precision(RECOMMENDATIONS, self.truth, k=k)
+
+    def test_invalid_per_user(self):
+        with pytest.raises(InvalidInputError, match="per_user"):
+            precision(RECOMMENDATIONS, self.truth, per_user="yes")
+
+    def test_negative_relevance(self):
+        with pytest.raises(InvalidInputError, match="finite and non-negative"):
+            precision(RECOMMENDATIONS, self.truth.assign(rating=-1.0))
+
+    def test_no_relevant_item_at_all(self):
+        with pytest.raises(InvalidInputError, match="contains no relevant item: precision"):
+            precision(RECOMMENDATIONS, self.truth.assign(rating=0.0))
+
+
+def relevance_of(truth):
+    """``{user: {item: grade}}`` from a ground truth with a ``rating`` column."""
+    relevance = {}
+    for user, item, grade in truth.itertuples(index=False):
+        relevance.setdefault(user, {})[item] = grade
+    return relevance
+
+
+@pytest.mark.parametrize("k", [1, 5, 10, 50, None])
+def test_precision_agrees_with_the_reference_implementation(random_data, k):
+    recommendations, truth = random_data["recommendations"], random_data["ground_truth"]
+    # Some pairs of relevance 0, which are not relevant, and lists of different lengths.
+    truth = truth.assign(rating=truth["rating"].where(truth.index % 4 != 0, 0.0))
+    length = 3 + recommendations["user"].str[1:].astype(int) % 10
+    recommendations = recommendations[recommendations["rank"] <= length]
+    lists = lists_from_rows(recommendations.itertuples(index=False))
+    expected = reference_precision(lists, relevance_of(truth), k)
+    assert precision(recommendations, truth, k=k) == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize("k", [1, 3, 6, 9, None])
+def test_precision_agrees_with_the_average_over_every_order_of_the_ties(tied_data, k):
+    from conftest import scored_lists
+    from reference import expected_per_user
+
+    recommendations, truth = tied_data["recommendations"], tied_data["ground_truth"]
+    relevance = relevance_of(truth)
+
+    def value(user, order):
+        return reference_precision({user: order}, {user: relevance[user]}, k)
+
+    lists = {
+        user: scored
+        for user, scored in scored_lists(recommendations).items()
+        if any(grade > 0 for grade in relevance.get(user, {}).values())
+    }
+    expected = expected_per_user(lists, value)
+    actual = precision(recommendations, truth, k=k, per_user=True)
+    assert actual.to_dict() == pytest.approx(expected, rel=1e-12)
+
+
+class TestRecall:
+    """The example of issue #119. Ground truth: u1 -> {a, c, f}, u2 -> {y}, u3 -> {}
+    (only a pair of relevance 0). Lists: u1 -> a, b, c, d, e; u2 -> x, y; u3 -> p, q."""
+
+    recommendations = TestPrecision.recommendations
+    truth = TestPrecision.truth
+
+    @pytest.mark.parametrize("normalization", ["relevant", "truncated"])
+    @pytest.mark.parametrize("k", [5, 10, None])
+    def test_worked_example(self, k, normalization):
+        # u1: 2 of its 3 relevant items; u2: its only one. min(k, |Rel_u|) = |Rel_u|.
+        scores = recall(
+            self.recommendations, self.truth, k=k, normalization=normalization, per_user=True
+        )
+        assert scores.to_dict() == pytest.approx({"u1": 2 / 3, "u2": 1})
+        value = recall(self.recommendations, self.truth, k=k, normalization=normalization)
+        assert value == pytest.approx(5 / 6)
+
+    def test_the_normalizations_differ_at_a_cutoff(self):
+        # Choice 1 of #119. u1 at k = 2: one hit out of 3 relevant items.
+        relevant = recall(self.recommendations, self.truth, k=2, per_user=True)
+        assert relevant.to_dict() == pytest.approx({"u1": 1 / 3, "u2": 1})
+        truncated = recall(
+            self.recommendations, self.truth, k=2, normalization="truncated", per_user=True
+        )
+        assert truncated.to_dict() == pytest.approx({"u1": 1 / min(2, 3), "u2": 1})
+        assert recall(self.recommendations, self.truth, k=2) == pytest.approx(2 / 3)
+        assert recall(
+            self.recommendations, self.truth, k=2, normalization="truncated"
+        ) == pytest.approx(3 / 4)
+
+    def test_default_normalization_is_relevant(self):
+        # Choice 1 of #119: unlike `map`, whose default is "truncated".
+        default = recall(self.recommendations, self.truth, k=2)
+        relevant = recall(self.recommendations, self.truth, k=2, normalization="relevant")
+        assert default == relevant
+
+    def test_relevant_items_never_recommended_count(self):
+        # Choice 2 of #119: f is never recommended to u1 and still lowers its recall.
+        scores = recall(self.recommendations, self.truth, per_user=True)
+        assert scores["u1"] == pytest.approx(2 / 3)
+
+    def test_users_without_relevant_items_are_left_out(self):
+        # Choice 3 of #119.
+        scores = recall(self.recommendations, self.truth, per_user=True)
+        assert "u3" not in scores.index
+
+    @pytest.mark.parametrize("normalization", ["relevant", "truncated"])
+    def test_users_with_relevant_items_but_no_list_score_zero(self, normalization):
+        # Choice 4 of #119.
+        truth = pd.concat([self.truth, frame([("u4", "a", 2.0)], ["user", "item", "rating"])])
+        scores = recall(
+            self.recommendations, truth, k=5, normalization=normalization, per_user=True
+        )
+        assert scores["u4"] == 0.0
+        assert math.copysign(1.0, scores["u4"]) == 1.0
+        assert recall(
+            self.recommendations, truth, k=5, normalization=normalization
+        ) == pytest.approx((2 / 3 + 1 + 0) / 3)
+
+    def test_short_list_keeps_the_denominator(self):
+        # Choice 5 of #119: u has a list of 2 with one hit and 4 relevant items; at
+        # k = 5 the truncated denominator is min(5, 4) = 4, not min(2, 4) = 2.
+        recommendations = frame(recommend("u", "ab"), ["user", "item", "rank"])
+        truth = frame([("u", item) for item in "bcde"], ["user", "item"])
+        for normalization in ("relevant", "truncated"):
+            value = recall(recommendations, truth, k=5, normalization=normalization)
+            assert value == pytest.approx(1 / 4)
+
+    def test_graded_relevance_is_binarized(self):
+        # Choice 6 of #119.
+        rated = self.truth.assign(rating=[5.0, 0.5, 3.0, 2.0, 0.0])
+        assert recall(self.recommendations, rated) == pytest.approx(5 / 6)
+        unrated = self.truth.assign(rating=[5.0, 0.0, 3.0, 2.0, 0.0])
+        scores = recall(self.recommendations, unrated, per_user=True)
+        # u1 now has the relevant items {a, f}, of which a is recommended.
+        assert scores["u1"] == pytest.approx(1 / 2)
+
+    def test_tied_scores_give_the_mean_over_the_orders(self):
+        # Choice 7 of #119 (McSherry & Najork, 2008, Section 2.2): a and b tied at the
+        # top, only a is relevant; the orders (a, b) and (b, a) have R@1 of 1 and 0.
+        scored = frame([("u", "a", 1.0), ("u", "b", 1.0)], ["user", "item", "score"])
+        truth = frame([("u", "a")], ["user", "item"])
+        assert recall(scored, truth, k=1) == pytest.approx((1 + 0) / 2)
+        assert recall(scored, truth, k=2) == pytest.approx(1)
+        assert recall(scored, truth) == pytest.approx(1)
+
+    @pytest.mark.parametrize("normalization", ["relevant", "truncated"])
+    def test_tied_scores_in_a_list_shorter_than_k(self, normalization):
+        # Choice 7 of #119: a, b, c tied, a and z relevant, k = 4 beyond the list of 3:
+        # the tie lies within the cutoff, so a is always found and z never is.
+        scored = frame([("u", item, 1.0) for item in "abc"], ["user", "item", "score"])
+        truth = frame([("u", "a"), ("u", "z")], ["user", "item"])
+        value = recall(scored, truth, k=4, normalization=normalization)
+        assert value == pytest.approx(1 / min(4, 2))
+
+    def test_a_perfect_list_scores_one_only_when_truncated(self):
+        # Liang et al. (2018, Section 4.2): min(k, |Rel_u|) lets a perfect list reach 1.
+        truth = frame([("u", item) for item in "abc"], ["user", "item"])
+        for k in (1, 2, 3, 5, None):
+            assert recall(RECOMMENDATIONS, truth, k=k, normalization="truncated") == 1.0
+        assert recall(RECOMMENDATIONS, truth, k=2) == pytest.approx(2 / 3)
+
+    def test_per_user_series(self):
+        scores = recall(self.recommendations, self.truth, per_user=True)
+        assert isinstance(scores, pd.Series)
+        assert scores.index.name == "user"
+        assert scores.name == "recall"
+
+    def test_inputs_are_not_modified(self):
+        recommendations, truth = self.recommendations.copy(), self.truth.copy()
+        recall(self.recommendations, self.truth, k=2, normalization="truncated", per_user=True)
+        pd.testing.assert_frame_equal(self.recommendations, recommendations)
+        pd.testing.assert_frame_equal(self.truth, truth)
+
+
+class TestRecallErrors:
+    truth = frame([("u", "b")], ["user", "item"])
+
+    def test_missing_columns(self):
+        with pytest.raises(MissingColumnsError):
+            recall(RECOMMENDATIONS[["user", "rank"]], self.truth)
+        with pytest.raises(MissingColumnsError):
+            recall(RECOMMENDATIONS, self.truth[["item"]])
+
+    def test_not_a_dataframe(self):
+        with pytest.raises(TypeError):
+            recall(RECOMMENDATIONS, self.truth.to_dict())
+
+    @pytest.mark.parametrize("k", [0, -1, 2.5, "3", True])
+    def test_invalid_k(self, k):
+        with pytest.raises(InvalidInputError, match="k must be a positive integer"):
+            recall(RECOMMENDATIONS, self.truth, k=k)
+
+    def test_unknown_normalization(self):
+        with pytest.raises(InvalidInputError, match="normalization must be 'relevant'"):
+            recall(RECOMMENDATIONS, self.truth, normalization="k")
+
+    def test_invalid_per_user(self):
+        with pytest.raises(InvalidInputError, match="per_user"):
+            recall(RECOMMENDATIONS, self.truth, per_user=1)
+
+    def test_negative_relevance(self):
+        with pytest.raises(InvalidInputError, match="finite and non-negative"):
+            recall(RECOMMENDATIONS, self.truth.assign(rating=-1.0))
+
+    def test_no_relevant_item_at_all(self):
+        with pytest.raises(InvalidInputError, match="contains no relevant item: recall"):
+            recall(RECOMMENDATIONS, self.truth.assign(rating=0.0))
+
+
+@pytest.mark.parametrize("normalization", ["relevant", "truncated"])
+@pytest.mark.parametrize("k", [1, 5, 10, 50, None])
+def test_recall_agrees_with_the_reference_implementation(random_data, k, normalization):
+    recommendations, truth = random_data["recommendations"], random_data["ground_truth"]
+    truth = truth.assign(rating=truth["rating"].where(truth.index % 4 != 0, 0.0))
+    length = 3 + recommendations["user"].str[1:].astype(int) % 10
+    recommendations = recommendations[recommendations["rank"] <= length]
+    lists = lists_from_rows(recommendations.itertuples(index=False))
+    expected = reference_recall(lists, relevance_of(truth), k, normalization)
+    actual = recall(recommendations, truth, k=k, normalization=normalization)
+    assert actual == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize("normalization", ["relevant", "truncated"])
+@pytest.mark.parametrize("k", [1, 3, 6, 9, None])
+def test_recall_agrees_with_the_average_over_every_order_of_the_ties(tied_data, k, normalization):
+    from conftest import scored_lists
+    from reference import expected_per_user
+
+    recommendations, truth = tied_data["recommendations"], tied_data["ground_truth"]
+    relevance = relevance_of(truth)
+
+    def value(user, order):
+        return reference_recall({user: order}, {user: relevance[user]}, k, normalization)
+
+    lists = {
+        user: scored
+        for user, scored in scored_lists(recommendations).items()
+        if any(grade > 0 for grade in relevance.get(user, {}).values())
+    }
+    expected = expected_per_user(lists, value)
+    actual = recall(recommendations, truth, k=k, normalization=normalization, per_user=True)
     assert actual.to_dict() == pytest.approx(expected, rel=1e-12)
