@@ -123,13 +123,55 @@ the format are in [AGENTS.md](../../AGENTS.md#review).
   1. on a branch `chore/release-X.Y.Z`, run `uv run bump-my-version bump <major|minor|patch>`:
      it updates `Cargo.toml`, `Cargo.lock` and its own `current_version`, and commits
      `chore(release): X.Y.Z`. It creates no tag;
-  2. open the pull request with the title `chore(release): X.Y.Z` and squash-merge it
-     once CI passes;
-  3. publish a GitHub release that creates the tag `vX.Y.Z` on the merged commit of
-     `main`. The tag is made here and not by the bump, because a tag made on the release
-     branch would not be on the commit that squash-merging puts on `main`.
+  2. draft the [release notes](#release-notes). Start from the list that GitHub generates,
+     grouped by label as set in [`.github/release.yml`](../../.github/release.yml); this
+     command only prints it and creates nothing (`vPREV` is the tag of the previous
+     release):
+
+     ```bash
+     gh api repos/giuliowaitforitdavide/recsyslearn/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=main -f previous_tag_name=vPREV --jq .body
+     ```
+
+     Then rewrite the list in the structure below;
+  3. open the pull request with the title `chore(release): X.Y.Z`. Its description has a
+     `## Release notes` section with the notes, and the maintainer reviews them together
+     with the version bump. Squash-merge it once CI passes;
+  4. publish a GitHub release that creates the tag `vX.Y.Z` on the merged commit of
+     `main`, with the reviewed notes. Copy the `## Release notes` section, without its
+     heading, to a file outside the repository (it is not committed) and run:
+
+     ```bash
+     gh release create vX.Y.Z --target <merge commit> --notes-file <notes>.md
+     ```
+
+     Do not use `--generate-notes`: the notes are the ones reviewed in the pull request.
+     The tag is made here and not by the bump, because a tag made on the release branch
+     would not be on the commit that squash-merging puts on `main`.
 - Publishing the release runs [`release.yml`](../../.github/workflows/release.yml), which
   builds the wheels and the source distribution from that tag and uploads them to PyPI.
+
+### Release notes
+
+Every release has notes written for users: what changes for them, not a list of pull
+request titles. The notes of
+[v4.0.0](https://github.com/giuliowaitforitdavide/recsyslearn/releases/tag/v4.0.0) are
+the model. They follow [writing.md](writing.md), and have these parts, in this order:
+
+1. **An opening paragraph**: what the release is about, and whether any result changes
+   compared with the previous version.
+2. **What is new**: each new or changed public function, with its signature, the
+   behavior that matters (normalizations, ties, users left out) and its pull request; the
+   published results it reproduces; a link to the
+   [methodology](https://recsyslearn.readthedocs.io/en/stable/methodology.html).
+3. **Breaking changes**: only in a major release, or when a result or a signature changes
+   (see [Commit](#4-commit) for what is breaking). Each one says what users have to do.
+4. **Documentation**, then **Maintenance** (build, CI, dependencies): grouped and short,
+   one line for a group of similar pull requests (for example the Dependabot updates).
+5. The full changelog link:
+   `**Full Changelog**: https://github.com/giuliowaitforitdavide/recsyslearn/compare/vPREV...vX.Y.Z`.
+
+A part with nothing in it is left out, except the opening paragraph and the full
+changelog link.
 
 ## Labels
 
