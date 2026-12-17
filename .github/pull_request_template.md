@@ -44,6 +44,10 @@ Closes #
 - [ ] Every choice the source does not specify (ties, rounding, undefined cases) states what the source says, the choice and why, and is in the docstring, in the "Choices" list of `docs/methodology.rst` and in a test named after it ([architecture guide](https://github.com/giuliowaitforitdavide/recsyslearn/blob/main/docs/development/architecture.md#choices-the-source-leaves-open)).
 - [ ] A published result is reproduced in `tests/integration`, or `docs/methodology.rst` says why none can be.
 
+### For a release
+
+- [ ] The description has a `## Release notes` section with the notes of the release, in the structure of the [workflow guide › Release notes](https://github.com/giuliowaitforitdavide/recsyslearn/blob/main/docs/development/workflow.md#release-notes).
+
 ## Notes for the reviewer
 
 <!-- Anything that deserves attention: trade-offs, follow-ups, a BREAKING CHANGE description. -->

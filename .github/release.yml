@@ -1,0 +1,31 @@
+# Groups the release notes that GitHub generates, by the labels of the pull requests.
+# GitHub reads this file when it generates notes; it is not the workflow that builds and
+# uploads the package (.github/workflows/release.yml). The generated list is only the
+# draft of the notes: the release procedure is in docs/development/workflow.md › Release.
+# A pull request goes in the first category whose labels it has.
+changelog:
+    exclude:
+        labels:
+            - duplicate
+            - invalid
+            - wontfix
+    categories:
+        - title: New features
+          labels:
+              - enhancement
+        - title: Bug fixes
+          labels:
+              - bug
+        - title: Documentation
+          labels:
+              - documentation
+        # Dependabot pull requests are kept, not excluded by author: the written notes
+        # summarize them in one line under Maintenance.
+        - title: Maintenance
+          labels:
+              - dependencies
+              - github_actions
+              - python:uv
+        - title: Other changes
+          labels:
+              - "*"
