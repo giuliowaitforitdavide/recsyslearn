@@ -53,9 +53,11 @@ jobs:
             - name: Test the wheel
               if: matrix.test
               shell: bash
+              # The suite also tests the documentation build (tests/test_docs_rendering.py),
+              # which needs the docs group, as in ci.yml where it is a default group.
               run: |
                   uv venv wheel-env
-                  uv pip install --python wheel-env dist/*.whl pytest
+                  uv pip install --python wheel-env dist/*.whl pytest --group docs
                   if [ -x wheel-env/bin/python ]; then
                     wheel-env/bin/python -m pytest
                   else
